@@ -100,7 +100,7 @@ describe('MCP Tools', () => {
     pool = new ConnectionPool(100)
   })
 
-  it('lists all 90 tools', async () => {
+  it('lists all 91 tools', async () => {
     const { client } = await setupMcpClient(pool)
     const result = await client.listTools()
     const names = result.tools.map((t) => t.name).sort()
@@ -156,6 +156,7 @@ describe('MCP Tools', () => {
       'list_documents',
       'list_presentations',
       'list_workbooks',
+      'olm_status',
       'open_document',
       'preview_deck',
       'read_comments',

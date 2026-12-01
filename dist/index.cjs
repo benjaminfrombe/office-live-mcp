@@ -2985,7 +2985,7 @@ var require_compile = __commonJS({
       const schOrFunc = root.refs[ref];
       if (schOrFunc)
         return schOrFunc;
-      let _sch = resolve4.call(this, root, ref);
+      let _sch = resolve5.call(this, root, ref);
       if (_sch === void 0) {
         const schema = (_a3 = root.localRefs) === null || _a3 === void 0 ? void 0 : _a3[ref];
         const { schemaId } = this.opts;
@@ -3012,7 +3012,7 @@ var require_compile = __commonJS({
     function sameSchemaEnv(s1, s2) {
       return s1.schema === s2.schema && s1.root === s2.root && s1.baseId === s2.baseId;
     }
-    function resolve4(root, ref) {
+    function resolve5(root, ref) {
       let sch;
       while (typeof (sch = this.refs[ref]) == "string")
         ref = sch;
@@ -3876,7 +3876,7 @@ var require_fast_uri = __commonJS({
       }
       return uri;
     }
-    function resolve4(baseURI, relativeURI, options) {
+    function resolve5(baseURI, relativeURI, options) {
       const schemelessOptions = options ? Object.assign({ scheme: "null" }, options) : { scheme: "null" };
       const {
         parsed: baseParsed,
@@ -4267,7 +4267,7 @@ var require_fast_uri = __commonJS({
     var fastUri = {
       SCHEMES,
       normalize,
-      resolve: resolve4,
+      resolve: resolve5,
       resolveComponent,
       equal,
       serialize,
@@ -12243,11 +12243,11 @@ function __metadata(metadataKey, metadataValue) {
 }
 function __awaiter(thisArg, _arguments, P, generator) {
   function adopt(value) {
-    return value instanceof P ? value : new P(function(resolve4) {
-      resolve4(value);
+    return value instanceof P ? value : new P(function(resolve5) {
+      resolve5(value);
     });
   }
-  return new (P || (P = Promise))(function(resolve4, reject) {
+  return new (P || (P = Promise))(function(resolve5, reject) {
     function fulfilled(value) {
       try {
         step(generator.next(value));
@@ -12263,7 +12263,7 @@ function __awaiter(thisArg, _arguments, P, generator) {
       }
     }
     function step(result) {
-      result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
+      result.done ? resolve5(result.value) : adopt(result.value).then(fulfilled, rejected);
     }
     step((generator = generator.apply(thisArg, _arguments || [])).next());
   });
@@ -12454,14 +12454,14 @@ function __asyncValues(o) {
   }, i);
   function verb(n) {
     i[n] = o[n] && function(v) {
-      return new Promise(function(resolve4, reject) {
-        v = o[n](v), settle2(resolve4, reject, v.done, v.value);
+      return new Promise(function(resolve5, reject) {
+        v = o[n](v), settle2(resolve5, reject, v.done, v.value);
       });
     };
   }
-  function settle2(resolve4, reject, d, v) {
+  function settle2(resolve5, reject, d, v) {
     Promise.resolve(v).then(function(v2) {
-      resolve4({ value: v2, done: d });
+      resolve5({ value: v2, done: d });
     }, reject);
   }
 }
@@ -24691,11 +24691,11 @@ function __metadata2(metadataKey, metadataValue) {
 }
 function __awaiter2(thisArg, _arguments, P, generator) {
   function adopt(value) {
-    return value instanceof P ? value : new P(function(resolve4) {
-      resolve4(value);
+    return value instanceof P ? value : new P(function(resolve5) {
+      resolve5(value);
     });
   }
-  return new (P || (P = Promise))(function(resolve4, reject) {
+  return new (P || (P = Promise))(function(resolve5, reject) {
     function fulfilled(value) {
       try {
         step(generator.next(value));
@@ -24711,7 +24711,7 @@ function __awaiter2(thisArg, _arguments, P, generator) {
       }
     }
     function step(result) {
-      result.done ? resolve4(result.value) : adopt(result.value).then(fulfilled, rejected);
+      result.done ? resolve5(result.value) : adopt(result.value).then(fulfilled, rejected);
     }
     step((generator = generator.apply(thisArg, _arguments || [])).next());
   });
@@ -24889,14 +24889,14 @@ function __asyncValues2(o) {
   }, i);
   function verb(n) {
     i[n] = o[n] && function(v) {
-      return new Promise(function(resolve4, reject) {
-        v = o[n](v), settle2(resolve4, reject, v.done, v.value);
+      return new Promise(function(resolve5, reject) {
+        v = o[n](v), settle2(resolve5, reject, v.done, v.value);
       });
     };
   }
-  function settle2(resolve4, reject, d, v) {
+  function settle2(resolve5, reject, d, v) {
     Promise.resolve(v).then(function(v2) {
-      resolve4({ value: v2, done: d });
+      resolve5({ value: v2, done: d });
     }, reject);
   }
 }
@@ -39328,8 +39328,8 @@ var require_lib3 = __commonJS({
         return this;
       }
       var p = this.constructor;
-      return this.then(resolve5, reject2);
-      function resolve5(value) {
+      return this.then(resolve6, reject2);
+      function resolve6(value) {
         function yes() {
           return value;
         }
@@ -39482,8 +39482,8 @@ var require_lib3 = __commonJS({
       }
       return out;
     }
-    Promise2.resolve = resolve4;
-    function resolve4(value) {
+    Promise2.resolve = resolve5;
+    function resolve5(value) {
       if (value instanceof this) {
         return value;
       }
@@ -40014,10 +40014,10 @@ var require_utils3 = __commonJS({
       var promise2 = external.Promise.resolve(inputData).then(function(data) {
         var isBlob = support.blob && (data instanceof Blob || ["[object File]", "[object Blob]"].indexOf(Object.prototype.toString.call(data)) !== -1);
         if (isBlob && typeof FileReader !== "undefined") {
-          return new external.Promise(function(resolve4, reject) {
+          return new external.Promise(function(resolve5, reject) {
             var reader = new FileReader();
             reader.onload = function(e) {
-              resolve4(e.target.result);
+              resolve5(e.target.result);
             };
             reader.onerror = function(e) {
               reject(e.target.error);
@@ -40572,7 +40572,7 @@ var require_StreamHelper = __commonJS({
       }
     }
     function accumulate(helper, updateCallback) {
-      return new external.Promise(function(resolve4, reject) {
+      return new external.Promise(function(resolve5, reject) {
         var dataArray = [];
         var chunkType = helper._internalType, resultType = helper._outputType, mimeType = helper._mimeType;
         helper.on("data", function(data, meta3) {
@@ -40586,7 +40586,7 @@ var require_StreamHelper = __commonJS({
         }).on("end", function() {
           try {
             var result = transformZipOutput(resultType, concat(chunkType, dataArray), mimeType);
-            resolve4(result);
+            resolve5(result);
           } catch (e) {
             reject(e);
           }
@@ -46699,7 +46699,7 @@ var require_load = __commonJS({
     var Crc32Probe = require_Crc32Probe();
     var nodejsUtils = require_nodejsUtils();
     function checkEntryCRC32(zipEntry) {
-      return new external.Promise(function(resolve4, reject) {
+      return new external.Promise(function(resolve5, reject) {
         var worker = zipEntry.decompressed.getContentWorker().pipe(new Crc32Probe());
         worker.on("error", function(e) {
           reject(e);
@@ -46707,7 +46707,7 @@ var require_load = __commonJS({
           if (worker.streamInfo.crc32 !== zipEntry.decompressed.crc32) {
             reject(new Error("Corrupted zip : CRC32 mismatch"));
           } else {
-            resolve4();
+            resolve5();
           }
         }).resume();
       });
@@ -46806,11 +46806,11 @@ var require_lib4 = __commonJS({
 
 // server/index.ts
 var import_node_crypto3 = require("node:crypto");
-var import_node_fs13 = require("node:fs");
+var import_node_fs14 = require("node:fs");
 var import_node_http3 = require("node:http");
 var import_node_https = require("node:https");
-var import_node_os6 = require("node:os");
-var import_node_path8 = require("node:path");
+var import_node_os7 = require("node:os");
+var import_node_path9 = require("node:path");
 var import_node_url4 = require("node:url");
 
 // node_modules/zod/v3/helpers/util.js
@@ -55512,7 +55512,7 @@ var recursive = /* @__PURE__ */ new WeakMap();
 var NONE = 0;
 var ASSUMED = 1;
 var PROVEN = 2;
-function isRecursive(inst, stack, resolve4) {
+function isRecursive(inst, stack, resolve5) {
   const cached3 = recursive.get(inst);
   if (cached3 !== void 0)
     return cached3 ? PROVEN : NONE;
@@ -55522,7 +55522,7 @@ function isRecursive(inst, stack, resolve4) {
   let result = NONE;
   const check2 = (child) => {
     if (result !== PROVEN && child?._zod) {
-      const answer = isRecursive(child, stack, resolve4);
+      const answer = isRecursive(child, stack, resolve5);
       if (answer > result)
         result = answer;
     }
@@ -55533,7 +55533,7 @@ function isRecursive(inst, stack, resolve4) {
       const desc = Object.getOwnPropertyDescriptor(sh, key);
       if (spread && !desc.enumerable)
         continue;
-      const child = desc.get ? ASSUMED : desc.value?._zod ? isRecursive(desc.value, stack, resolve4) : NONE;
+      const child = desc.get ? ASSUMED : desc.value?._zod ? isRecursive(desc.value, stack, resolve5) : NONE;
       if (child > answer)
         answer = child;
     }
@@ -55597,7 +55597,7 @@ function isRecursive(inst, stack, resolve4) {
       break;
     // `$ZodLazy` caches its inner on the def, so a resolved edge is followed exactly
     case "lazy": {
-      const inner = def._cachedInner ?? (resolve4 ? inst._zod.innerType : void 0);
+      const inner = def._cachedInner ?? (resolve5 ? inst._zod.innerType : void 0);
       merge2(inner ? isRecursive(inner, stack, false) : ASSUMED);
       break;
     }
@@ -74037,7 +74037,7 @@ var Protocol = class {
           return;
         }
         const pollInterval = task2.pollInterval ?? this._options?.defaultTaskPollInterval ?? 1e3;
-        await new Promise((resolve4) => setTimeout(resolve4, pollInterval));
+        await new Promise((resolve5) => setTimeout(resolve5, pollInterval));
         options?.signal?.throwIfAborted();
       }
     } catch (error62) {
@@ -74054,7 +74054,7 @@ var Protocol = class {
    */
   request(request, resultSchema, options) {
     const { relatedRequestId, resumptionToken, onresumptiontoken, task, relatedTask } = options ?? {};
-    return new Promise((resolve4, reject) => {
+    return new Promise((resolve5, reject) => {
       const earlyReject = (error62) => {
         reject(error62);
       };
@@ -74132,7 +74132,7 @@ var Protocol = class {
           if (!parseResult.success) {
             reject(parseResult.error);
           } else {
-            resolve4(parseResult.data);
+            resolve5(parseResult.data);
           }
         } catch (error62) {
           reject(error62);
@@ -74394,12 +74394,12 @@ var Protocol = class {
       }
     } catch {
     }
-    return new Promise((resolve4, reject) => {
+    return new Promise((resolve5, reject) => {
       if (signal.aborted) {
         reject(new McpError(ErrorCode.InvalidRequest, "Request cancelled"));
         return;
       }
-      const timeoutId = setTimeout(resolve4, interval);
+      const timeoutId = setTimeout(resolve5, interval);
       signal.addEventListener("abort", () => {
         clearTimeout(timeoutId);
         reject(new McpError(ErrorCode.InvalidRequest, "Request cancelled"));
@@ -75530,7 +75530,7 @@ var McpServer = class {
     let task = createTaskResult.task;
     const pollInterval = task.pollInterval ?? 5e3;
     while (task.status !== "completed" && task.status !== "failed" && task.status !== "cancelled") {
-      await new Promise((resolve4) => setTimeout(resolve4, pollInterval));
+      await new Promise((resolve5) => setTimeout(resolve5, pollInterval));
       const updatedTask = await extra.taskStore.getTask(taskId);
       if (!updatedTask) {
         throw new McpError(ErrorCode.InternalError, `Task ${taskId} not found during polling`);
@@ -76194,12 +76194,12 @@ var StdioServerTransport = class {
     this.onclose?.();
   }
   send(message) {
-    return new Promise((resolve4) => {
+    return new Promise((resolve5) => {
       const json3 = serializeMessage(message);
       if (this._stdout.write(json3)) {
-        resolve4();
+        resolve5();
       } else {
-        this._stdout.once("drain", resolve4);
+        this._stdout.once("drain", resolve5);
       }
     });
   }
@@ -76483,7 +76483,7 @@ var readBodyDirect = (request) => {
     request[bodyBufferKey] = buffered;
     return Promise.resolve(buffered);
   }
-  const promise2 = new Promise((resolve4, reject) => {
+  const promise2 = new Promise((resolve5, reject) => {
     const chunks = [];
     let settled = false;
     const finish = (callback) => {
@@ -76501,7 +76501,7 @@ var readBodyDirect = (request) => {
         else if (recovered === void 0) reject(error62 ?? normalizeAbortError(request, incoming));
         else {
           request[bodyBufferKey] = recovered;
-          resolve4(recovered);
+          resolve5(recovered);
         }
       });
       return true;
@@ -76513,7 +76513,7 @@ var readBodyDirect = (request) => {
       finish(() => {
         const buffer = chunks.length === 1 ? chunks[0] : Buffer.concat(chunks);
         request[bodyBufferKey] = buffer;
-        resolve4(buffer);
+        resolve5(buffer);
       });
     };
     const onError = (error62) => {
@@ -77035,7 +77035,7 @@ var responseViaResponseObject = async (res, outgoing, options = {}) => {
         });
         if (!chunk) {
           if (i === 1) {
-            await new Promise((resolve4) => setTimeout(resolve4));
+            await new Promise((resolve5) => setTimeout(resolve5));
             maxReadCount = 3;
             continue;
           }
@@ -77770,9 +77770,9 @@ data:
       const initRequest = messages.find((m) => isInitializeRequest(m));
       const clientProtocolVersion = initRequest ? initRequest.params.protocolVersion : req.headers.get("mcp-protocol-version") ?? DEFAULT_NEGOTIATED_PROTOCOL_VERSION;
       if (this._enableJsonResponse) {
-        return new Promise((resolve4) => {
+        return new Promise((resolve5) => {
           this._streamMapping.set(streamId, {
-            resolveJson: resolve4,
+            resolveJson: resolve5,
             cleanup: () => {
               this._streamMapping.delete(streamId);
             }
@@ -78366,8 +78366,8 @@ var ConnectionPool = class {
     }
     const id = (0, import_node_crypto.randomUUID)();
     const timeout = timeoutMs ?? this.commandTimeout;
-    const { promise: promise2, resolve: resolve4, reject } = Promise.withResolvers();
-    const queued = { id, action, params, ws: targetWs, timeoutMs: timeout, resolve: resolve4, reject };
+    const { promise: promise2, resolve: resolve5, reject } = Promise.withResolvers();
+    const queued = { id, action, params, ws: targetWs, timeoutMs: timeout, resolve: resolve5, reject };
     const queue = this.queues.get(targetWs) ?? { current: null, waiting: [] };
     this.queues.set(targetWs, queue);
     if (queue.current === null) {
@@ -78519,82 +78519,26 @@ function substituteManifestPort(content, defaultPort, targetPort) {
   return content.replaceAll(`localhost:${defaultPort}`, `localhost:${targetPort}`);
 }
 
-// server/opencode-proxy.ts
-var import_node_fs = require("node:fs");
-var import_node_http = require("node:http");
-var import_node_os2 = require("node:os");
-var import_node_path = require("node:path");
-var MOUNT_PATH = "/opencode";
-var cached2 = null;
-var lastRead = 0;
-function serviceFilePath() {
-  return process.env.OPENCODE_SERVICE_FILE || (0, import_node_path.join)((0, import_node_os2.homedir)(), ".local/state/opencode/service.json");
-}
-function service() {
-  if (cached2 && Date.now() - lastRead < 2e3) return cached2;
-  const info = JSON.parse((0, import_node_fs.readFileSync)(serviceFilePath(), "utf8"));
-  cached2 = { target: new URL(info.url), password: info.password };
-  lastRead = Date.now();
-  return cached2;
-}
-function pipe2(req, res, target, password, forwardPath) {
-  const upstream = (0, import_node_http.request)(
-    {
-      protocol: target.protocol,
-      hostname: target.hostname,
-      port: target.port,
-      path: forwardPath,
-      method: req.method,
-      headers: {
-        ...req.headers,
-        host: `${target.hostname}:${target.port}`,
-        authorization: `Basic ${Buffer.from(`opencode:${password}`).toString("base64")}`
-      }
-    },
-    (upstreamRes) => {
-      res.writeHead(upstreamRes.statusCode || 502, upstreamRes.headers);
-      upstreamRes.pipe(res);
-    }
-  );
-  upstream.on("error", (err) => {
-    if (!res.headersSent) {
-      res.writeHead(502, { "Content-Type": "application/json" });
-    }
-    res.end(JSON.stringify({ proxyError: String(err.message) }));
-  });
-  req.pipe(upstream);
-}
-function handleOpenCodeProxy(req, res, rawUrl) {
-  const [pathOnly] = rawUrl.split("?");
-  if (pathOnly !== MOUNT_PATH && !pathOnly.startsWith(`${MOUNT_PATH}/`)) {
-    return false;
-  }
-  const forwardPath = rawUrl.slice(MOUNT_PATH.length) || "/";
-  try {
-    const { target, password } = service();
-    pipe2(req, res, target, password, forwardPath);
-  } catch (err) {
-    res.writeHead(503, { "Content-Type": "application/json" });
-    res.end(JSON.stringify({ proxyError: `OpenCode service file unreadable: ${String(err)}` }));
-  }
-  return true;
-}
-
-// server/setup.ts
-var import_node_child_process = require("node:child_process");
+// server/manifest-drift.ts
 var import_node_fs2 = require("node:fs");
 var import_node_os3 = require("node:os");
 var import_node_path2 = require("node:path");
+
+// server/setup.ts
+var import_node_child_process = require("node:child_process");
+var import_node_fs = require("node:fs");
+var import_node_os2 = require("node:os");
+var import_node_path = require("node:path");
 var import_promises = require("node:readline/promises");
 var import_node_url = require("node:url");
 var import_selfsigned = __toESM(require_selfsigned(), 1);
 var import_meta = {};
-var SCRIPT_DIR = typeof __dirname !== "undefined" ? __dirname : (0, import_node_path2.dirname)((0, import_node_url.fileURLToPath)(import_meta.url));
-var PROJECT_ROOT = (0, import_node_path2.resolve)(SCRIPT_DIR, "..");
+var SCRIPT_DIR = typeof __dirname !== "undefined" ? __dirname : (0, import_node_path.dirname)((0, import_node_url.fileURLToPath)(import_meta.url));
+var PROJECT_ROOT = (0, import_node_path.resolve)(SCRIPT_DIR, "..");
 var CATALOG_GUID = "{7E3F2A11-93C4-4B5D-8E6F-1A2B3C4D5E6F}";
 var REG_KEY = `HKCU\\Software\\Microsoft\\Office\\16.0\\Wef\\TrustedCatalogs\\${CATALOG_GUID}`;
-var CERT_PATH = () => process.env.BRIDGE_CERT_PATH || (0, import_node_path2.resolve)(PROJECT_ROOT, "certs", "localhost.pem");
-var CERT_KEY_PATH = () => process.env.BRIDGE_KEY_PATH || (0, import_node_path2.resolve)(PROJECT_ROOT, "certs", "localhost-key.pem");
+var CERT_PATH = () => process.env.BRIDGE_CERT_PATH || (0, import_node_path.resolve)(PROJECT_ROOT, "certs", "localhost.pem");
+var CERT_KEY_PATH = () => process.env.BRIDGE_KEY_PATH || (0, import_node_path.resolve)(PROJECT_ROOT, "certs", "localhost-key.pem");
 var HTTPS_CATALOG_URL = "https://localhost:8791";
 var MAC_APPS = {
   powerpoint: { manifest: "manifest.xml", container: "com.microsoft.Powerpoint", label: "PowerPoint" },
@@ -78605,28 +78549,28 @@ function manifestNameFor(manifest, tls) {
   return tls ? manifest.replace(".xml", "-https.xml") : manifest;
 }
 function syncMacManifests(tls, port, dirs = {}) {
-  const home = dirs.homeDir ?? (0, import_node_os3.homedir)();
-  const addin = dirs.addinDir ?? (0, import_node_path2.resolve)(PROJECT_ROOT, "addin");
+  const home = dirs.homeDir ?? (0, import_node_os2.homedir)();
+  const addin = dirs.addinDir ?? (0, import_node_path.resolve)(PROJECT_ROOT, "addin");
   const defaultPort = tls ? 8791 : 8790;
   const results = [];
   for (const app of Object.values(MAC_APPS)) {
-    const containerDir = (0, import_node_path2.resolve)(home, `Library/Containers/${app.container}`);
-    if (!(0, import_node_fs2.existsSync)(containerDir)) {
+    const containerDir = (0, import_node_path.resolve)(home, `Library/Containers/${app.container}`);
+    if (!(0, import_node_fs.existsSync)(containerDir)) {
       results.push({ app: app.label, action: "skipped" });
       continue;
     }
     const manifest = manifestNameFor(app.manifest, tls);
-    const src = (0, import_node_path2.resolve)(addin, manifest);
-    if (!(0, import_node_fs2.existsSync)(src)) {
+    const src = (0, import_node_path.resolve)(addin, manifest);
+    if (!(0, import_node_fs.existsSync)(src)) {
       results.push({ app: app.label, action: "missing-template", detail: manifest });
       continue;
     }
-    const wefDir = (0, import_node_path2.resolve)(containerDir, "Data/Documents/wef");
-    const dest = (0, import_node_path2.resolve)(wefDir, "manifest.xml");
-    const expected = substituteManifestPort((0, import_node_fs2.readFileSync)(src, "utf8"), defaultPort, port);
+    const wefDir = (0, import_node_path.resolve)(containerDir, "Data/Documents/wef");
+    const dest = (0, import_node_path.resolve)(wefDir, "manifest.xml");
+    const expected = substituteManifestPort((0, import_node_fs.readFileSync)(src, "utf8"), defaultPort, port);
     let current;
     try {
-      current = (0, import_node_fs2.readFileSync)(dest, "utf8");
+      current = (0, import_node_fs.readFileSync)(dest, "utf8");
     } catch {
     }
     if (current === expected) {
@@ -78634,8 +78578,8 @@ function syncMacManifests(tls, port, dirs = {}) {
       continue;
     }
     try {
-      (0, import_node_fs2.mkdirSync)(wefDir, { recursive: true });
-      (0, import_node_fs2.writeFileSync)(dest, expected);
+      (0, import_node_fs.mkdirSync)(wefDir, { recursive: true });
+      (0, import_node_fs.writeFileSync)(dest, expected);
       results.push({ app: app.label, action: current === void 0 ? "installed" : "updated" });
     } catch (err) {
       const code = err.code;
@@ -78649,7 +78593,7 @@ function catalogUncCandidates(installDir, packageRoot) {
   const candidates = [];
   if (process.env.OLM_CATALOG_UNC) candidates.push(process.env.OLM_CATALOG_UNC);
   if (packageRoot.startsWith("\\\\Mac\\Home\\")) candidates.push(`${packageRoot}\\addin`);
-  candidates.push(`\\\\${(0, import_node_os3.hostname)()}\\OfficeLiveMCP`);
+  candidates.push(`\\\\${(0, import_node_os2.hostname)()}\\OfficeLiveMCP`);
   const drive = installDir.charAt(0);
   if (installDir.startsWith("C:\\Users\\")) {
     candidates.push(`\\\\localhost\\${drive}$\\${installDir.slice(3)}\\addin`);
@@ -78689,8 +78633,8 @@ function harnessInstructions(entryCommand, platform2, nodePath) {
 }
 function daemonTlsEnabled() {
   try {
-    const envFile = (0, import_node_path2.resolve)((0, import_node_os3.homedir)(), ".office-live-mcp", "daemon.env");
-    return /^BRIDGE_TLS=1\b/m.test((0, import_node_fs2.readFileSync)(envFile, "utf8"));
+    const envFile = (0, import_node_path.resolve)((0, import_node_os2.homedir)(), ".office-live-mcp", "daemon.env");
+    return /^BRIDGE_TLS=1\b/m.test((0, import_node_fs.readFileSync)(envFile, "utf8"));
   } catch {
     return false;
   }
@@ -78710,7 +78654,7 @@ function mkcertAvailable() {
   return dirs.some((dir) => {
     if (!dir) return false;
     try {
-      return (0, import_node_fs2.existsSync)((0, import_node_path2.resolve)(dir, "mkcert"));
+      return (0, import_node_fs.existsSync)((0, import_node_path.resolve)(dir, "mkcert"));
     } catch {
       return false;
     }
@@ -78720,7 +78664,7 @@ function setupMac() {
   const plan = planMacTls({
     daemonTls: daemonTlsEnabled(),
     mkcertAvailable: mkcertAvailable(),
-    certExists: (0, import_node_fs2.existsSync)(CERT_PATH()) && (0, import_node_fs2.existsSync)(CERT_KEY_PATH())
+    certExists: (0, import_node_fs.existsSync)(CERT_PATH()) && (0, import_node_fs.existsSync)(CERT_KEY_PATH())
   });
   let tls = plan.action === "skip";
   if (plan.action === "enable") {
@@ -78750,23 +78694,23 @@ function setupMac() {
   let installed = 0;
   let found = 0;
   for (const [key, app] of Object.entries(MAC_APPS)) {
-    const containerDir = (0, import_node_path2.resolve)((0, import_node_os3.homedir)(), `Library/Containers/${app.container}`);
-    if (!(0, import_node_fs2.existsSync)(containerDir)) {
+    const containerDir = (0, import_node_path.resolve)((0, import_node_os2.homedir)(), `Library/Containers/${app.container}`);
+    if (!(0, import_node_fs.existsSync)(containerDir)) {
       console.log(`[setup] ${app.label}: not installed, skipped`);
       continue;
     }
     found++;
     const manifest = manifestNameFor(app.manifest, tls);
-    const src = (0, import_node_path2.resolve)(PROJECT_ROOT, "addin", manifest);
-    if (!(0, import_node_fs2.existsSync)(src)) {
+    const src = (0, import_node_path.resolve)(PROJECT_ROOT, "addin", manifest);
+    if (!(0, import_node_fs.existsSync)(src)) {
       console.log(`[setup] ${app.label}: manifest ${manifest} missing in package, skipped`);
       continue;
     }
-    const wefDir = (0, import_node_path2.resolve)(containerDir, "Data/Documents/wef");
-    const template = (0, import_node_fs2.readFileSync)(src, "utf8");
+    const wefDir = (0, import_node_path.resolve)(containerDir, "Data/Documents/wef");
+    const template = (0, import_node_fs.readFileSync)(src, "utf8");
     try {
-      (0, import_node_fs2.mkdirSync)(wefDir, { recursive: true });
-      (0, import_node_fs2.writeFileSync)((0, import_node_path2.resolve)(wefDir, "manifest.xml"), substituteManifestPort(template, defaultPort, port));
+      (0, import_node_fs.mkdirSync)(wefDir, { recursive: true });
+      (0, import_node_fs.writeFileSync)((0, import_node_path.resolve)(wefDir, "manifest.xml"), substituteManifestPort(template, defaultPort, port));
     } catch (err) {
       const code = err.code;
       if (code === "EPERM" || code === "EACCES") {
@@ -78789,7 +78733,7 @@ function setupMac() {
   }
 }
 async function ensureLocalhostCert() {
-  if ((0, import_node_fs2.existsSync)(CERT_PATH()) && (0, import_node_fs2.existsSync)(CERT_KEY_PATH())) {
+  if ((0, import_node_fs.existsSync)(CERT_PATH()) && (0, import_node_fs.existsSync)(CERT_KEY_PATH())) {
     return true;
   }
   try {
@@ -78803,7 +78747,7 @@ async function ensureLocalhostCert() {
           altNames: [
             { type: 2, value: "localhost" },
             // DNS
-            { type: 2, value: (0, import_node_os3.hostname)().toLowerCase() },
+            { type: 2, value: (0, import_node_os2.hostname)().toLowerCase() },
             // machine name — Office may
             // refuse loopback as a SharePoint-style catalog site
             { type: 7, ip: "127.0.0.1" },
@@ -78813,9 +78757,9 @@ async function ensureLocalhostCert() {
         }
       ]
     });
-    (0, import_node_fs2.mkdirSync)((0, import_node_path2.dirname)(CERT_PATH()), { recursive: true });
-    (0, import_node_fs2.writeFileSync)(CERT_PATH(), pems.cert);
-    (0, import_node_fs2.writeFileSync)(CERT_KEY_PATH(), pems.private);
+    (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(CERT_PATH()), { recursive: true });
+    (0, import_node_fs.writeFileSync)(CERT_PATH(), pems.cert);
+    (0, import_node_fs.writeFileSync)(CERT_KEY_PATH(), pems.private);
     console.log(`[setup] Generated localhost TLS certificate: ${CERT_PATH()}`);
     return true;
   } catch (err) {
@@ -78831,16 +78775,16 @@ function mergeDaemonTls(content) {
 `;
 }
 function writeDaemonTlsEnv() {
-  const envFile = (0, import_node_path2.resolve)((0, import_node_os3.homedir)(), ".office-live-mcp", "daemon.env");
+  const envFile = (0, import_node_path.resolve)((0, import_node_os2.homedir)(), ".office-live-mcp", "daemon.env");
   let content = "";
   try {
-    content = (0, import_node_fs2.readFileSync)(envFile, "utf8");
+    content = (0, import_node_fs.readFileSync)(envFile, "utf8");
   } catch {
   }
   const merged = mergeDaemonTls(content);
   if (merged !== content) {
-    (0, import_node_fs2.mkdirSync)((0, import_node_path2.dirname)(envFile), { recursive: true });
-    (0, import_node_fs2.writeFileSync)(envFile, merged);
+    (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(envFile), { recursive: true });
+    (0, import_node_fs.writeFileSync)(envFile, merged);
   }
   console.log(`[setup] Daemon env: ${envFile} (BRIDGE_TLS=1 \u2014 bridge serves https://localhost:8791)`);
 }
@@ -78884,22 +78828,22 @@ async function enableWindowsIconHttps() {
   console.log("[setup] Icon HTTPS enabled: TLS bridge on https://localhost:8791, certificate trusted.");
 }
 function setupWindowsUncCatalog() {
-  const installDir = process.env.OLM_INSTALL_DIR || (0, import_node_path2.resolve)((0, import_node_os3.homedir)(), "AppData", "Local", "office-live-mcp");
+  const installDir = process.env.OLM_INSTALL_DIR || (0, import_node_path.resolve)((0, import_node_os2.homedir)(), "AppData", "Local", "office-live-mcp");
   for (const folder of ["dist", "addin"]) {
-    const src = (0, import_node_path2.resolve)(PROJECT_ROOT, folder);
-    if (!(0, import_node_fs2.existsSync)(src)) {
+    const src = (0, import_node_path.resolve)(PROJECT_ROOT, folder);
+    if (!(0, import_node_fs.existsSync)(src)) {
       console.error(`[setup] Package incomplete: ${src} is missing.`);
       process.exit(1);
     }
-    (0, import_node_fs2.cpSync)(src, (0, import_node_path2.resolve)(installDir, folder), { recursive: true });
+    (0, import_node_fs.cpSync)(src, (0, import_node_path.resolve)(installDir, folder), { recursive: true });
   }
   const tls = daemonTlsEnabled();
-  for (const file2 of (0, import_node_fs2.readdirSync)((0, import_node_path2.resolve)(installDir, "addin"))) {
+  for (const file2 of (0, import_node_fs.readdirSync)((0, import_node_path.resolve)(installDir, "addin"))) {
     if (!file2.endsWith(".xml")) continue;
     const isHttpsVariant = file2.includes("-https");
     const isVmExperiment = file2.includes(".vm-");
     if (isVmExperiment || tls && !isHttpsVariant || !tls && isHttpsVariant) {
-      (0, import_node_fs2.rmSync)((0, import_node_path2.resolve)(installDir, "addin", file2));
+      (0, import_node_fs.rmSync)((0, import_node_path.resolve)(installDir, "addin", file2));
     }
   }
   console.log(`[setup] Installed files to ${installDir} (manifests: ${tls ? "HTTPS" : "HTTP"})`);
@@ -78910,23 +78854,23 @@ function setupWindowsUncCatalog() {
       console.error(`[setup] Ignoring candidate "${candidate}" \u2014 not a valid UNC path (expected \\\\host\\share).`);
       continue;
     }
-    if ((0, import_node_fs2.existsSync)(candidate)) {
+    if ((0, import_node_fs.existsSync)(candidate)) {
       unc = candidate;
       break;
     }
   }
   if (!unc) {
-    const addinDir = (0, import_node_path2.resolve)(installDir, "addin");
+    const addinDir = (0, import_node_path.resolve)(installDir, "addin");
     const result = (0, import_node_child_process.spawnSync)("net", ["share", `OfficeLiveMCP=${addinDir}`, "/GRANT:Everyone:READ"], {
       stdio: "pipe"
     });
-    if (result.status === 0 && (0, import_node_fs2.existsSync)(`\\\\${(0, import_node_os3.hostname)()}\\OfficeLiveMCP`)) {
-      unc = `\\\\${(0, import_node_os3.hostname)()}\\OfficeLiveMCP`;
+    if (result.status === 0 && (0, import_node_fs.existsSync)(`\\\\${(0, import_node_os2.hostname)()}\\OfficeLiveMCP`)) {
+      unc = `\\\\${(0, import_node_os2.hostname)()}\\OfficeLiveMCP`;
     }
   }
   if (!unc) {
     const adminShare = candidates.find((c) => c.startsWith("\\\\localhost\\"));
-    if (adminShare && (0, import_node_fs2.existsSync)(adminShare)) {
+    if (adminShare && (0, import_node_fs.existsSync)(adminShare)) {
       unc = adminShare;
     }
   }
@@ -79005,11 +78949,11 @@ async function runSetup() {
 }
 async function configureOpenCodeMcp() {
   const candidates = [
-    (0, import_node_path2.resolve)((0, import_node_os3.homedir)(), ".config", "opencode", "opencode.jsonc"),
-    (0, import_node_path2.resolve)((0, import_node_os3.homedir)(), ".config", "opencode", "opencode.json")
+    (0, import_node_path.resolve)((0, import_node_os2.homedir)(), ".config", "opencode", "opencode.jsonc"),
+    (0, import_node_path.resolve)((0, import_node_os2.homedir)(), ".config", "opencode", "opencode.json")
   ];
-  const path = candidates.find((p) => (0, import_node_fs2.existsSync)(p));
-  const serverPath = (0, import_node_path2.resolve)(PROJECT_ROOT, "dist", "index.cjs");
+  const path = candidates.find((p) => (0, import_node_fs.existsSync)(p));
+  const serverPath = (0, import_node_path.resolve)(PROJECT_ROOT, "dist", "index.cjs");
   const entry = { type: "local", command: [process.execPath, serverPath], enabled: true };
   if (!path) {
     console.log("[setup] No OpenCode config found \u2014 add the mcp entry manually (see README #connect-your-harness).");
@@ -79017,7 +78961,7 @@ async function configureOpenCodeMcp() {
   }
   let json3;
   try {
-    json3 = JSON.parse((0, import_node_fs2.readFileSync)(path, "utf8").replace(/^\uFEFF/, ""));
+    json3 = JSON.parse((0, import_node_fs.readFileSync)(path, "utf8").replace(/^\uFEFF/, ""));
   } catch {
     console.log("[setup] OpenCode config is not plain JSON (comments?) \u2014 add the mcp entry manually (see README).");
     return;
@@ -79041,13 +78985,185 @@ async function configureOpenCodeMcp() {
     }
   }
   json3.mcp["office-live-mcp"] = entry;
-  (0, import_node_fs2.writeFileSync)(path, JSON.stringify(json3, null, 2) + "\n");
+  (0, import_node_fs.writeFileSync)(path, JSON.stringify(json3, null, 2) + "\n");
   console.log(`[setup] OpenCode configured: ${path} \u2014 restart OpenCode to pick it up.`);
+}
+function readDaemonEnvSimple() {
+  const out = {};
+  try {
+    for (const line of (0, import_node_fs.readFileSync)((0, import_node_path.resolve)((0, import_node_os2.homedir)(), ".office-live-mcp", "daemon.env"), "utf8").split("\n")) {
+      const m = /^([A-Z0-9_]+)=(.*)$/.exec(line.trim());
+      if (m) out[m[1]] = m[2];
+    }
+  } catch {
+  }
+  return out;
+}
+function runningOfficeApps() {
+  const running = [];
+  for (const app of Object.values(MAC_APPS)) {
+    try {
+      (0, import_node_child_process.execFileSync)("pgrep", ["-fi", `Microsoft ${app.label}`], { stdio: "pipe" });
+      running.push(app.label);
+    } catch {
+    }
+  }
+  return running;
+}
+async function runFixManifests(opts = {}) {
+  console.log(`office-live-mcp fix-manifests (${process.platform})`);
+  if (process.platform !== "darwin") {
+    console.log("Manifest sideloading is macOS-only; nothing to fix on this platform.");
+    return 0;
+  }
+  const env = readDaemonEnvSimple();
+  const tls = env.BRIDGE_TLS === "1";
+  const port = Number(env.BRIDGE_PORT) || (tls ? 8791 : 8790);
+  const running = runningOfficeApps();
+  if (running.length > 0 && !opts.force) {
+    console.error(
+      `Running Office apps detected: ${running.join(", ")}
+Quit them completely (Cmd+Q) first \u2014 Word rewrites the manifest from its cache on quit,
+so a fix made while an app is running gets reverted. Override with --force.`
+    );
+    return 1;
+  }
+  const results = syncMacManifests(tls, port);
+  let failed = false;
+  for (const r of results) {
+    if (r.action === "skipped") {
+      console.log(`  ${r.app}: not installed (no Office container)`);
+    } else if (r.action === "ok") {
+      console.log(`  ${r.app}: already up to date (${tls ? "HTTPS" : "HTTP"}, port ${port})`);
+    } else if (r.action === "installed" || r.action === "updated") {
+      console.log(`  ${r.app}: manifest ${r.action} (${tls ? "HTTPS" : "HTTP"}, port ${port})`);
+    } else {
+      failed = true;
+      console.error(`  ${r.app}: FAILED \u2014 ${r.detail ?? r.action}`);
+    }
+  }
+  const repaired = results.some((r) => r.action === "installed" || r.action === "updated");
+  if (repaired) {
+    console.log(
+      [
+        "",
+        "Recovery notes:",
+        "- Start the Office app again; the add-in pane should connect within seconds.",
+        "- If the pane still shows the old 'Add-in Error', the webview cached the error page:",
+        "  quit the app completely (Cmd+Q) and reopen it once more."
+      ].join("\n")
+    );
+  }
+  return failed ? 1 : 0;
+}
+
+// server/manifest-drift.ts
+var import_meta2 = {};
+function checkMacManifestHealth(tls, port, dirs = {}) {
+  const home = dirs.homeDir ?? (0, import_node_os3.homedir)();
+  const addin = dirs.addinDir ?? (0, import_node_path2.resolve)(import_meta2.dirname ?? ".", "..", "addin");
+  const defaultPort = tls ? 8791 : 8790;
+  const entries = [];
+  for (const app of Object.values(MAC_APPS)) {
+    const containerDir = (0, import_node_path2.resolve)(home, `Library/Containers/${app.container}`);
+    if (!(0, import_node_fs2.existsSync)(containerDir)) {
+      entries.push({ app: app.label, status: "skipped" });
+      continue;
+    }
+    const manifest = manifestNameFor(app.manifest, tls);
+    const src = (0, import_node_path2.resolve)(addin, manifest);
+    if (!(0, import_node_fs2.existsSync)(src)) {
+      entries.push({ app: app.label, status: "missing-template", detail: manifest });
+      continue;
+    }
+    const expected = substituteManifestPort((0, import_node_fs2.readFileSync)(src, "utf8"), defaultPort, port);
+    const dest = (0, import_node_path2.resolve)(containerDir, "Data/Documents/wef/manifest.xml");
+    let current;
+    try {
+      current = (0, import_node_fs2.readFileSync)(dest, "utf8");
+    } catch {
+      entries.push({ app: app.label, status: "unreadable" });
+      continue;
+    }
+    entries.push(current === expected ? { app: app.label, status: "ok" } : { app: app.label, status: "stale" });
+  }
+  const staleApps = entries.filter((e) => e.status === "stale" || e.status === "missing-template").map((e) => e.app);
+  const unreadableApps = entries.filter((e) => e.status === "unreadable").map((e) => e.app);
+  const status = unreadableApps.length > 0 ? "unreadable" : staleApps.length > 0 ? "stale" : "ok";
+  return { status, staleApps, unreadableApps, entries };
+}
+var manifestHealth = null;
+function getManifestHealth() {
+  return manifestHealth;
+}
+function setManifestHealth(summary) {
+  manifestHealth = { ...summary, checkedAt: (/* @__PURE__ */ new Date()).toISOString() };
+}
+
+// server/opencode-proxy.ts
+var import_node_fs3 = require("node:fs");
+var import_node_http = require("node:http");
+var import_node_os4 = require("node:os");
+var import_node_path3 = require("node:path");
+var MOUNT_PATH = "/opencode";
+var cached2 = null;
+var lastRead = 0;
+function serviceFilePath() {
+  return process.env.OPENCODE_SERVICE_FILE || (0, import_node_path3.join)((0, import_node_os4.homedir)(), ".local/state/opencode/service.json");
+}
+function service() {
+  if (cached2 && Date.now() - lastRead < 2e3) return cached2;
+  const info = JSON.parse((0, import_node_fs3.readFileSync)(serviceFilePath(), "utf8"));
+  cached2 = { target: new URL(info.url), password: info.password };
+  lastRead = Date.now();
+  return cached2;
+}
+function pipe2(req, res, target, password, forwardPath) {
+  const upstream = (0, import_node_http.request)(
+    {
+      protocol: target.protocol,
+      hostname: target.hostname,
+      port: target.port,
+      path: forwardPath,
+      method: req.method,
+      headers: {
+        ...req.headers,
+        host: `${target.hostname}:${target.port}`,
+        authorization: `Basic ${Buffer.from(`opencode:${password}`).toString("base64")}`
+      }
+    },
+    (upstreamRes) => {
+      res.writeHead(upstreamRes.statusCode || 502, upstreamRes.headers);
+      upstreamRes.pipe(res);
+    }
+  );
+  upstream.on("error", (err) => {
+    if (!res.headersSent) {
+      res.writeHead(502, { "Content-Type": "application/json" });
+    }
+    res.end(JSON.stringify({ proxyError: String(err.message) }));
+  });
+  req.pipe(upstream);
+}
+function handleOpenCodeProxy(req, res, rawUrl) {
+  const [pathOnly] = rawUrl.split("?");
+  if (pathOnly !== MOUNT_PATH && !pathOnly.startsWith(`${MOUNT_PATH}/`)) {
+    return false;
+  }
+  const forwardPath = rawUrl.slice(MOUNT_PATH.length) || "/";
+  try {
+    const { target, password } = service();
+    pipe2(req, res, target, password, forwardPath);
+  } catch (err) {
+    res.writeHead(503, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ proxyError: `OpenCode service file unreadable: ${String(err)}` }));
+  }
+  return true;
 }
 
 // server/sharepoint-catalog.ts
-var import_node_fs3 = require("node:fs");
-var import_node_path3 = require("node:path");
+var import_node_fs4 = require("node:fs");
+var import_node_path4 = require("node:path");
 var manifestDir = "";
 function setManifestDir(dir) {
   manifestDir = dir;
@@ -79056,7 +79172,7 @@ function readManifest(req, serverRelativeUrl) {
   const name = serverRelativeUrl.split("/").pop() ?? "";
   if (!manifestDir) return null;
   try {
-    const raw = (0, import_node_fs3.readFileSync)((0, import_node_path3.join)((0, import_node_path3.resolve)(manifestDir), name), "utf-8");
+    const raw = (0, import_node_fs4.readFileSync)((0, import_node_path4.join)((0, import_node_path4.resolve)(manifestDir), name), "utf-8");
     const host = String(req.headers.host ?? "");
     const portMatch = /:(\d+)$/.exec(host);
     const targetPort = portMatch ? Number.parseInt(portMatch[1], 10) : 8791;
@@ -79295,9 +79411,9 @@ function handleSharePointCatalog(req, res, rawUrl) {
 
 // server/stdio-proxy.ts
 var import_node_child_process2 = require("node:child_process");
-var import_node_fs4 = require("node:fs");
-var import_node_os4 = require("node:os");
-var import_node_path4 = require("node:path");
+var import_node_fs5 = require("node:fs");
+var import_node_os5 = require("node:os");
+var import_node_path5 = require("node:path");
 var HEALTH_TIMEOUT_MS = 1e3;
 var DAEMON_START_TIMEOUT_MS = 15e3;
 var DAEMON_POLL_INTERVAL_MS = 200;
@@ -79309,9 +79425,9 @@ function mcpHttpBase() {
 function bridgeHttpBase() {
   return `http://127.0.0.1:${Number(process.env.BRIDGE_PORT) || 8790}`;
 }
-var DAEMON_DIR = process.env.OLM_DAEMON_DIR || (0, import_node_path4.join)((0, import_node_os4.homedir)(), ".office-live-mcp");
-var DAEMON_LOCK_FILE = (0, import_node_path4.join)(DAEMON_DIR, "daemon.lock");
-var DAEMON_LOG_FILE = process.env.OLM_DAEMON_LOG || (0, import_node_path4.join)(DAEMON_DIR, "daemon.log");
+var DAEMON_DIR = process.env.OLM_DAEMON_DIR || (0, import_node_path5.join)((0, import_node_os5.homedir)(), ".office-live-mcp");
+var DAEMON_LOCK_FILE = (0, import_node_path5.join)(DAEMON_DIR, "daemon.lock");
+var DAEMON_LOG_FILE = process.env.OLM_DAEMON_LOG || (0, import_node_path5.join)(DAEMON_DIR, "daemon.log");
 async function fetchDaemonHealth(timeoutMs = HEALTH_TIMEOUT_MS) {
   try {
     const res = await fetch(`${mcpHttpBase()}/health`, { signal: AbortSignal.timeout(timeoutMs) });
@@ -79348,7 +79464,7 @@ function isPidAlive(pid) {
 }
 function readDaemonLock() {
   try {
-    const parsed = JSON.parse((0, import_node_fs4.readFileSync)(DAEMON_LOCK_FILE, "utf8"));
+    const parsed = JSON.parse((0, import_node_fs5.readFileSync)(DAEMON_LOCK_FILE, "utf8"));
     if (typeof parsed.pid === "number" && Number.isInteger(parsed.pid) && parsed.pid > 0) {
       return { pid: parsed.pid };
     }
@@ -79357,8 +79473,8 @@ function readDaemonLock() {
   return void 0;
 }
 function writeDaemonLock(pid) {
-  (0, import_node_fs4.mkdirSync)(DAEMON_DIR, { recursive: true });
-  (0, import_node_fs4.writeFileSync)(DAEMON_LOCK_FILE, JSON.stringify({ pid, startedAt: (/* @__PURE__ */ new Date()).toISOString() }));
+  (0, import_node_fs5.mkdirSync)(DAEMON_DIR, { recursive: true });
+  (0, import_node_fs5.writeFileSync)(DAEMON_LOCK_FILE, JSON.stringify({ pid, startedAt: (/* @__PURE__ */ new Date()).toISOString() }));
 }
 function claimDaemonLock(pid) {
   const lock = readDaemonLock();
@@ -79381,7 +79497,7 @@ async function waitForDaemonHealth(timeoutMs) {
 function readDaemonEnvFile() {
   const env = {};
   try {
-    const lines = (0, import_node_fs4.readFileSync)((0, import_node_path4.join)(DAEMON_DIR, "daemon.env"), "utf8").split("\n");
+    const lines = (0, import_node_fs5.readFileSync)((0, import_node_path5.join)(DAEMON_DIR, "daemon.env"), "utf8").split("\n");
     for (const line of lines) {
       const trimmed = line.trim();
       if (!trimmed || trimmed.startsWith("#")) continue;
@@ -79394,8 +79510,8 @@ function readDaemonEnvFile() {
   return env;
 }
 function spawnDaemon() {
-  (0, import_node_fs4.mkdirSync)(DAEMON_DIR, { recursive: true });
-  const logFd = (0, import_node_fs4.openSync)(DAEMON_LOG_FILE, "a");
+  (0, import_node_fs5.mkdirSync)(DAEMON_DIR, { recursive: true });
+  const logFd = (0, import_node_fs5.openSync)(DAEMON_LOG_FILE, "a");
   const entry = process.argv[1];
   if (!entry) throw new Error("Cannot determine server entry point (process.argv[1] is empty)");
   const isTs = entry.endsWith(".ts");
@@ -79409,7 +79525,7 @@ function spawnDaemon() {
     windowsHide: true
   });
   child.unref();
-  (0, import_node_fs4.closeSync)(logFd);
+  (0, import_node_fs5.closeSync)(logFd);
   return child.pid ?? -1;
 }
 function selfHealDaemonLock(health) {
@@ -79497,7 +79613,7 @@ async function ensureWithRetry(ensure, attempts = 4) {
       return await ensure();
     } catch (err) {
       lastError = err;
-      if (i < attempts - 1) await new Promise((resolve4) => setTimeout(resolve4, 500 * (i + 1)));
+      if (i < attempts - 1) await new Promise((resolve5) => setTimeout(resolve5, 500 * (i + 1)));
     }
   }
   throw lastError;
@@ -79603,7 +79719,7 @@ async function runStdioProxy(options) {
       }
     }
   }
-  return new Promise((resolve4, reject) => {
+  return new Promise((resolve5, reject) => {
     let buffer = "";
     stdin.setEncoding("utf8");
     stdin.on("data", (chunk) => {
@@ -79626,11 +79742,35 @@ async function runStdioProxy(options) {
           }).catch(() => {
           });
         }
-        resolve4();
+        resolve5();
       }, reject);
     });
     stdin.on("error", reject);
   });
+}
+
+// server/tool-helpers.ts
+function errorMessage(err) {
+  return err instanceof Error ? err.message : String(err);
+}
+function isCallToolResult(value) {
+  return typeof value === "object" && value !== null && Array.isArray(value.content);
+}
+function withTool(handler) {
+  return async (args, extra) => {
+    try {
+      const result = await handler(args, extra);
+      if (typeof result === "string") {
+        return { content: [{ type: "text", text: result }] };
+      }
+      if (isCallToolResult(result)) {
+        return result;
+      }
+      return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
+    } catch (err) {
+      return { content: [{ type: "text", text: `Error: ${errorMessage(err)}` }], isError: true };
+    }
+  };
 }
 
 // server/chart-builder.ts
@@ -79819,30 +79959,6 @@ function resolveChartPosition(pos) {
   };
 }
 
-// server/tool-helpers.ts
-function errorMessage(err) {
-  return err instanceof Error ? err.message : String(err);
-}
-function isCallToolResult(value) {
-  return typeof value === "object" && value !== null && Array.isArray(value.content);
-}
-function withTool(handler) {
-  return async (args, extra) => {
-    try {
-      const result = await handler(args, extra);
-      if (typeof result === "string") {
-        return { content: [{ type: "text", text: result }] };
-      }
-      if (isCallToolResult(result)) {
-        return result;
-      }
-      return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
-    } catch (err) {
-      return { content: [{ type: "text", text: `Error: ${errorMessage(err)}` }], isError: true };
-    }
-  };
-}
-
 // server/xml-helpers.ts
 var import_xmldom = __toESM(require_lib(), 1);
 var import_jszip = __toESM(require_lib4(), 1);
@@ -79869,7 +79985,7 @@ var reimportChain = Promise.resolve();
 function reimportThrottle() {
   const run = reimportChain.then(async () => {
     const wait = lastReimportAt + REIMPORT_MIN_INTERVAL_MS - Date.now();
-    if (wait > 0) await new Promise((resolve4) => setTimeout(resolve4, wait));
+    if (wait > 0) await new Promise((resolve5) => setTimeout(resolve5, wait));
     lastReimportAt = Date.now();
   });
   reimportChain = run.catch(() => {
@@ -80415,9 +80531,9 @@ async function extractDeckText(zipBuffer, slideIndices, includeNotes) {
 }
 
 // server/tools/shared.ts
-var import_node_fs5 = require("node:fs");
-var import_node_os5 = require("node:os");
-var import_node_path5 = require("node:path");
+var import_node_fs6 = require("node:fs");
+var import_node_os6 = require("node:os");
+var import_node_path6 = require("node:path");
 var import_node_url2 = require("node:url");
 var localCopyCache = /* @__PURE__ */ new Map();
 var themeCache = /* @__PURE__ */ new Map();
@@ -80500,7 +80616,7 @@ async function getLocalCopyPath(connPool, target) {
   const filePath = target.filePath;
   if (filePath && !filePath.startsWith("http")) {
     const localPath = toLocalFilePath(filePath);
-    if (!(0, import_node_fs5.existsSync)(localPath)) throw new Error(`Local file not found: ${localPath}`);
+    if (!(0, import_node_fs6.existsSync)(localPath)) throw new Error(`Local file not found: ${localPath}`);
     return localPath;
   }
   const revCode = `
@@ -80511,7 +80627,7 @@ async function getLocalCopyPath(connPool, target) {
   `;
   const currentRevision = await connPool.sendCommand("executeCode", { code: revCode }, target.ws);
   const cached3 = localCopyCache.get(target.presentationId);
-  if (cached3 && cached3.revision === currentRevision && (0, import_node_fs5.existsSync)(cached3.localPath)) {
+  if (cached3 && cached3.revision === currentRevision && (0, import_node_fs6.existsSync)(cached3.localPath)) {
     return cached3.localPath;
   }
   const exportCode = `
@@ -80560,8 +80676,8 @@ async function getLocalCopyPath(connPool, target) {
   `;
   const base643 = await connPool.sendCommand("executeCode", { code: exportCode }, target.ws, 12e4);
   const filename = filePath ? decodeURIComponent(filePath.split("/").pop() || "presentation.pptx") : "presentation.pptx";
-  const dest = (0, import_node_path5.join)((0, import_node_os5.tmpdir)(), `pptbridge-${Date.now()}-${filename}`);
-  (0, import_node_fs5.writeFileSync)(dest, Buffer.from(base643, "base64"));
+  const dest = (0, import_node_path6.join)((0, import_node_os6.tmpdir)(), `pptbridge-${Date.now()}-${filename}`);
+  (0, import_node_fs6.writeFileSync)(dest, Buffer.from(base643, "base64"));
   localCopyCache.set(target.presentationId, { localPath: dest, revision: currentRevision });
   return dest;
 }
@@ -80680,21 +80796,21 @@ function registerChartTools(server, pool2, getSessionId, getActiveSessionCount) 
 
 // server/tools/documents.ts
 var import_node_child_process3 = require("node:child_process");
-var import_node_fs6 = require("node:fs");
-var import_node_path6 = require("node:path");
+var import_node_fs7 = require("node:fs");
+var import_node_path7 = require("node:path");
 var import_node_process2 = require("node:process");
 var import_node_util = require("node:util");
 var execFileAsync = (0, import_node_util.promisify)(import_node_child_process3.execFile);
 var DOCUMENT_EXTENSIONS = /* @__PURE__ */ new Set([".pptx", ".ppt", ".docx", ".doc", ".xlsx", ".xls"]);
 function validateDocumentPath(inputPath) {
   if (!inputPath || typeof inputPath !== "string") throw new Error("A file path is required.");
-  const ext = (0, import_node_path6.extname)(inputPath).toLowerCase();
+  const ext = (0, import_node_path7.extname)(inputPath).toLowerCase();
   if (!DOCUMENT_EXTENSIONS.has(ext)) {
     throw new Error(
       `Unsupported file type "${ext}". Expected a PowerPoint, Word or Excel document (.pptx/.ppt/.docx/.doc/.xlsx/.xls).`
     );
   }
-  if (!(0, import_node_fs6.existsSync)(inputPath)) {
+  if (!(0, import_node_fs7.existsSync)(inputPath)) {
     throw new Error(`File not found: ${inputPath}. Generate the document first, then open it.`);
   }
   return { ext };
@@ -80747,17 +80863,17 @@ function registerDocumentTools(server, pool2, getSessionId, getActiveSessionCoun
         formatting
       }) => {
         if (!filePath || typeof filePath !== "string") throw new Error("A file path is required.");
-        if ((0, import_node_path6.extname)(filePath).toLowerCase() !== ".pptx") {
-          throw new Error(`Unsupported file type "${(0, import_node_path6.extname)(filePath)}". Only .pptx can be imported.`);
+        if ((0, import_node_path7.extname)(filePath).toLowerCase() !== ".pptx") {
+          throw new Error(`Unsupported file type "${(0, import_node_path7.extname)(filePath)}". Only .pptx can be imported.`);
         }
-        if (!(0, import_node_fs6.existsSync)(filePath)) {
+        if (!(0, import_node_fs7.existsSync)(filePath)) {
           throw new Error(`File not found: ${filePath}. Generate the presentation first, then import it.`);
         }
-        const size = (0, import_node_fs6.statSync)(filePath).size;
+        const size = (0, import_node_fs7.statSync)(filePath).size;
         if (size > 200 * 1024 * 1024) {
           throw new Error(`File too large to import: ${Math.round(size / 1024 / 1024)} MB (max 200 MB).`);
         }
-        const base643 = (0, import_node_fs6.readFileSync)(filePath).toString("base64");
+        const base643 = (0, import_node_fs7.readFileSync)(filePath).toString("base64");
         const dest = pool2.resolveTarget(presentationId);
         const optionsArg = buildInsertOptions(formatting);
         const insertCode = `
@@ -82472,7 +82588,7 @@ function registerGeometryTools(server, pool2, getSessionId, getActiveSessionCoun
 }
 
 // server/tools/inspect.ts
-var import_node_fs7 = require("node:fs");
+var import_node_fs8 = require("node:fs");
 var import_jszip2 = __toESM(require_lib4(), 1);
 function registerInspectTools(server, pool2, getSessionId, getActiveSessionCount) {
   server.tool(
@@ -82590,7 +82706,7 @@ function registerInspectTools(server, pool2, getSessionId, getActiveSessionCount
       let layouts;
       try {
         const localPath = await getLocalCopyPath(pool2, target);
-        const fileData = (0, import_node_fs7.readFileSync)(localPath);
+        const fileData = (0, import_node_fs8.readFileSync)(localPath);
         const zip = await import_jszip2.default.loadAsync(fileData);
         layouts = await extractLayoutsFromZip(zip);
       } catch {
@@ -82904,13 +83020,13 @@ ${textParts.join("\n")}` : "\n(no text content)";
 }
 
 // server/tools/media.ts
-var import_node_fs9 = require("node:fs");
+var import_node_fs10 = require("node:fs");
 
 // server/icons.ts
-var import_node_fs8 = require("node:fs");
-var import_node_path7 = require("node:path");
+var import_node_fs9 = require("node:fs");
+var import_node_path8 = require("node:path");
 var import_node_url3 = require("node:url");
-var import_meta2 = {};
+var import_meta3 = {};
 var MANIFEST_URL = "https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/fonts/FluentSystemIcons-Regular.json";
 var CDN_BASE = "https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets";
 var DEFAULT_SIZE = 16;
@@ -82945,8 +83061,8 @@ function buildIndexFromManifest(manifest) {
 }
 function loadStaticIndex() {
   try {
-    const dir = (0, import_node_path7.dirname)((0, import_node_url3.fileURLToPath)(import_meta2.url));
-    const raw = (0, import_node_fs8.readFileSync)((0, import_node_path7.join)(dir, "icon-index.json"), "utf-8");
+    const dir = (0, import_node_path8.dirname)((0, import_node_url3.fileURLToPath)(import_meta3.url));
+    const raw = (0, import_node_fs9.readFileSync)((0, import_node_path8.join)(dir, "icon-index.json"), "utf-8");
     const data = JSON.parse(raw);
     return data.map((e) => ({
       name: e.n,
@@ -83091,7 +83207,7 @@ function registerMediaTools(server, pool2, getSessionId, getActiveSessionCount) 
       const slideIndex = slide !== void 0 ? slide - 1 : void 0;
       let base64Data;
       if (sourceType === "file") {
-        base64Data = (0, import_node_fs9.readFileSync)(source).toString("base64");
+        base64Data = (0, import_node_fs10.readFileSync)(source).toString("base64");
       } else if (sourceType === "url") {
         const resp = await fetch(source);
         if (!resp.ok) {
@@ -83234,7 +83350,7 @@ return new Promise(function(resolve, reject) {
 }
 
 // server/tools/notes.ts
-var import_node_fs10 = require("node:fs");
+var import_node_fs11 = require("node:fs");
 var import_jszip3 = __toESM(require_lib4(), 1);
 
 // server/notes-helpers.ts
@@ -83454,7 +83570,7 @@ function registerNotesTools(server, pool2, getSessionId, getActiveSessionCount) 
     withTool(async ({ slideRange, presentationId }) => {
       const target = pool2.resolveTarget(presentationId);
       const localPath = await getLocalCopyPath(pool2, target);
-      const data = (0, import_node_fs10.readFileSync)(localPath);
+      const data = (0, import_node_fs11.readFileSync)(localPath);
       const zip = await import_jszip3.default.loadAsync(data);
       const indices = parseSlideRange(slideRange);
       const notesMap = await readNotesFromDeck(zip, indices);
@@ -83467,7 +83583,7 @@ function registerNotesTools(server, pool2, getSessionId, getActiveSessionCount) 
 }
 
 // server/tools/slides.ts
-var import_node_fs11 = require("node:fs");
+var import_node_fs12 = require("node:fs");
 var import_jszip4 = __toESM(require_lib4(), 1);
 function registerSlideTools(server, pool2, getSessionId, getActiveSessionCount) {
   server.tool(
@@ -83528,7 +83644,7 @@ function registerSlideTools(server, pool2, getSessionId, getActiveSessionCount) 
       let preChecked = false;
       try {
         const localPath = await getLocalCopyPath(pool2, target);
-        const fileData = (0, import_node_fs11.readFileSync)(localPath);
+        const fileData = (0, import_node_fs12.readFileSync)(localPath);
         const zip = await import_jszip4.default.loadAsync(fileData);
         layouts = await extractLayoutsFromZip(zip);
         preChecked = true;
@@ -83803,7 +83919,7 @@ function registerSlideTools(server, pool2, getSessionId, getActiveSessionCount) 
 }
 
 // server/tools/text.ts
-var import_node_fs12 = require("node:fs");
+var import_node_fs13 = require("node:fs");
 function registerTextTools(server, pool2, getSessionId, getActiveSessionCount) {
   server.tool(
     "edit_shape_paragraphs",
@@ -83873,7 +83989,7 @@ function registerTextTools(server, pool2, getSessionId, getActiveSessionCount) {
     withTool(async ({ slideRange, includeNotes, presentationId }) => {
       const target = pool2.resolveTarget(presentationId);
       const localPath = await getLocalCopyPath(pool2, target);
-      const zipBuffer = (0, import_node_fs12.readFileSync)(localPath);
+      const zipBuffer = (0, import_node_fs13.readFileSync)(localPath);
       const indices = slideRange ? parseSlideRange(slideRange) : null;
       const deckText = await extractDeckText(zipBuffer, indices, includeNotes === true);
       const result = deckText.map((s) => ({ ...s, slide: s.slide + 1 }));
@@ -85130,6 +85246,47 @@ function registerTools(server, pool2, getSessionId, getActiveSessionCount) {
   registerExecTools(server, pool2, getSessionId, getActiveSessionCount);
   registerWordTools(server, pool2, getSessionId, getActiveSessionCount);
   registerExcelTools(server, pool2, getSessionId, getActiveSessionCount);
+  registerStatusTool(server, pool2, getSessionId, getActiveSessionCount);
+}
+function registerStatusTool(server, pool2, getSessionId, getActiveSessionCount) {
+  server.tool(
+    "olm_status",
+    `Server-side status: connected documents, MCP sessions, and macOS add-in manifest health. If manifest health is stale or unreadable, the taskpane fails with "can't load the add-in" (looks like a network error but is not); follow the included fix instructions before blaming connectivity.`,
+    withTool(async () => {
+      const health = getManifestHealth();
+      const documents = [];
+      for (const [id, conn] of pool2.entries()) {
+        documents.push({ id, filePath: conn.filePath, ready: conn.ready });
+      }
+      const fixHint = health && health.status !== "ok" ? {
+        problem: `Installed Office add-in manifests are ${health.status} (${[...health.staleApps, ...health.unreadableApps].join(", ")}); the taskpane cannot load.`,
+        fix: "Quit all Office apps completely (Cmd+Q), then run: npx office-live-mcp fix-manifests. After the fix, fully quit and reopen the app once more (the webview may have cached the error page)."
+      } : void 0;
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(
+              {
+                sessionId: getSessionId() ?? null,
+                activeSessions: getActiveSessionCount(),
+                documents,
+                manifestHealth: health ? {
+                  status: health.status,
+                  staleApps: health.staleApps,
+                  unreadableApps: health.unreadableApps,
+                  checkedAt: health.checkedAt ?? null
+                } : "unknown (non-macOS or not yet checked)",
+                ...fixHint ? { fix: fixHint } : {}
+              },
+              null,
+              2
+            )
+          }
+        ]
+      };
+    })
+  );
 }
 
 // server/version-check.ts
@@ -85185,34 +85342,35 @@ function runVersionCheck(currentVersion) {
 }
 
 // server/index.ts
-var import_meta3 = {};
+var import_meta4 = {};
 var BRIDGE_DEFAULT_HTTP_PORT = 8790;
 var BRIDGE_DEFAULT_HTTPS_PORT = 8791;
 var MCP_HTTP_PORT = Number(process.env.MCP_PORT) || 8792;
 var MAX_HTTP_BODY_BYTES = 16 * 1024 * 1024;
-var SCRIPT_DIR2 = typeof __dirname !== "undefined" ? __dirname : (0, import_node_path8.dirname)((0, import_node_url4.fileURLToPath)(import_meta3.url));
-var PROJECT_ROOT2 = (0, import_node_path8.resolve)(SCRIPT_DIR2, "..");
-var BRIDGE_CERT_PATH = process.env.BRIDGE_CERT_PATH || (0, import_node_path8.resolve)(PROJECT_ROOT2, "certs", "localhost.pem");
-var BRIDGE_KEY_PATH = process.env.BRIDGE_KEY_PATH || (0, import_node_path8.resolve)(PROJECT_ROOT2, "certs", "localhost-key.pem");
-var ADDIN_STATIC_DIR = (0, import_node_path8.resolve)(PROJECT_ROOT2, "addin");
+var SCRIPT_DIR2 = typeof __dirname !== "undefined" ? __dirname : (0, import_node_path9.dirname)((0, import_node_url4.fileURLToPath)(import_meta4.url));
+var PROJECT_ROOT2 = (0, import_node_path9.resolve)(SCRIPT_DIR2, "..");
+var BRIDGE_CERT_PATH = process.env.BRIDGE_CERT_PATH || (0, import_node_path9.resolve)(PROJECT_ROOT2, "certs", "localhost.pem");
+var BRIDGE_KEY_PATH = process.env.BRIDGE_KEY_PATH || (0, import_node_path9.resolve)(PROJECT_ROOT2, "certs", "localhost-key.pem");
+var ADDIN_STATIC_DIR = (0, import_node_path9.resolve)(PROJECT_ROOT2, "addin");
 setManifestDir(ADDIN_STATIC_DIR);
 var PKG_VERSION = (() => {
   try {
-    return JSON.parse((0, import_node_fs13.readFileSync)((0, import_node_path8.resolve)(PROJECT_ROOT2, "package.json"), "utf8")).version;
+    return JSON.parse((0, import_node_fs14.readFileSync)((0, import_node_path9.resolve)(PROJECT_ROOT2, "package.json"), "utf8")).version;
   } catch {
     return "0.0.0";
   }
 })();
 var cliArgs = process.argv.slice(2);
 var setupRequested = cliArgs[0] === "setup";
+var fixManifestsRequested = cliArgs[0] === "fix-manifests" || /fix-manifests$/.test(process.argv[1] ?? "");
 var enableStdio = cliArgs.includes("--stdio");
 var enableHttp = cliArgs.includes("--http");
 var enableBridge = cliArgs.includes("--bridge");
 var enableStopDaemon = cliArgs.includes("--stop-daemon");
-var noFlagsGiven = !enableStdio && !enableHttp && !enableBridge && !setupRequested;
-var stdioActive = (enableStdio || noFlagsGiven) && !enableStopDaemon && !setupRequested;
-var httpActive = enableHttp && !setupRequested;
-var bridgeActive = enableBridge && !setupRequested;
+var noFlagsGiven = !enableStdio && !enableHttp && !enableBridge && !setupRequested && !fixManifestsRequested;
+var stdioActive = (enableStdio || noFlagsGiven) && !enableStopDaemon && !setupRequested && !fixManifestsRequested;
+var httpActive = enableHttp && !setupRequested && !fixManifestsRequested;
+var bridgeActive = enableBridge && !setupRequested && !fixManifestsRequested;
 if (bridgeActive && !stdioActive) {
   process.env = { ...process.env, ...readDaemonEnvFile() };
 }
@@ -85247,8 +85405,14 @@ if (setupRequested) {
     process.exit(1);
   });
 }
+if (fixManifestsRequested) {
+  runFixManifests({ force: cliArgs.includes("--force") }).then((code) => process.exit(code)).catch((err) => {
+    console.error(err instanceof Error ? err.message : String(err));
+    process.exit(1);
+  });
+}
 var bridgeTls = process.env.BRIDGE_TLS === "1";
-if (bridgeActive && bridgeTls && (!(0, import_node_fs13.existsSync)(BRIDGE_CERT_PATH) || !(0, import_node_fs13.existsSync)(BRIDGE_KEY_PATH))) {
+if (bridgeActive && bridgeTls && (!(0, import_node_fs14.existsSync)(BRIDGE_CERT_PATH) || !(0, import_node_fs14.existsSync)(BRIDGE_KEY_PATH))) {
   console.error(
     `Error: BRIDGE_TLS=1 but TLS certificate files not found.
   Expected: ${BRIDGE_CERT_PATH} and ${BRIDGE_KEY_PATH}
@@ -85265,6 +85429,33 @@ function autoSideloadManifest(tls, port) {
     } else if (result.action === "error") {
       console.error(`[sideload] ${result.app}: ${result.detail}`);
     }
+  }
+}
+var lastManifestHealthKey = null;
+function manifestHealthPayload() {
+  const health = getManifestHealth();
+  if (!health) return null;
+  return {
+    status: health.status,
+    staleApps: health.staleApps,
+    unreadableApps: health.unreadableApps,
+    checkedAt: health.checkedAt ?? null
+  };
+}
+function refreshManifestHealth(tls, port) {
+  if (process.platform !== "darwin") return;
+  const summary = checkMacManifestHealth(tls, port);
+  setManifestHealth(summary);
+  const key = `${summary.status}:${summary.staleApps.join(",")}:${summary.unreadableApps.join(",")}`;
+  if (key === lastManifestHealthKey) return;
+  lastManifestHealthKey = key;
+  if (summary.status === "ok") {
+    console.error("[manifests] ok: all installed Office add-in manifests match the running bridge");
+  } else {
+    const apps = [...summary.staleApps, ...summary.unreadableApps].join(", ");
+    console.error(
+      `[manifests] ${summary.status}: ${apps} \u2014 the taskpane will fail with "can't load the add-in". Fix: quit the Office apps (Cmd+Q) and run \`npx office-live-mcp fix-manifests\`.`
+    );
   }
 }
 var pool = new ConnectionPool();
@@ -85299,7 +85490,7 @@ var MIME_TYPES = {
   ".xml": "application/xml; charset=UTF-8"
 };
 function getMimeType(filePath) {
-  const ext = (0, import_node_path8.extname)(filePath);
+  const ext = (0, import_node_path9.extname)(filePath);
   return MIME_TYPES[ext] ?? "application/octet-stream";
 }
 var RequestBodyTooLargeError = class extends Error {
@@ -85314,7 +85505,7 @@ function respondJson(res, statusCode, payload) {
   res.end(JSON.stringify(payload));
 }
 function parseJsonBody(req) {
-  const { promise: promise2, resolve: resolve4, reject } = Promise.withResolvers();
+  const { promise: promise2, resolve: resolve5, reject } = Promise.withResolvers();
   const chunks = [];
   let receivedBytes = 0;
   let tooLarge = false;
@@ -85333,7 +85524,7 @@ function parseJsonBody(req) {
       return;
     }
     try {
-      resolve4(JSON.parse(Buffer.concat(chunks).toString()));
+      resolve5(JSON.parse(Buffer.concat(chunks).toString()));
     } catch {
       reject(new Error("Invalid JSON body"));
     }
@@ -85475,7 +85666,7 @@ function serveStatic(req, res) {
       res.end(resolved);
       return;
     }
-    (0, import_node_fs13.readFile)(resolved.filePath, (err, data) => {
+    (0, import_node_fs14.readFile)(resolved.filePath, (err, data) => {
       if (err) {
         res.writeHead(404, { "Content-Type": "text/plain" });
         res.end("file not found");
@@ -85500,7 +85691,8 @@ function serveStatic(req, res) {
         version: PKG_VERSION,
         pid: process.pid,
         ws: wsSelfTest ? wsSelfTest.ok ? "ok" : "fail" : "unknown",
-        wsCheckedAt: wsSelfTest?.checkedAt ?? null
+        wsCheckedAt: wsSelfTest?.checkedAt ?? null,
+        manifests: manifestHealthPayload()
       })
     );
     return;
@@ -85530,22 +85722,22 @@ function serveStatic(req, res) {
   }
   const urlPath = rawUrl === "/" ? "/index.html" : rawUrl;
   console.error(`[bridge] GET ${rawUrl}`);
-  const filePath = (0, import_node_path8.resolve)((0, import_node_path8.join)(ADDIN_STATIC_DIR, urlPath));
-  const relToStaticDir = (0, import_node_path8.relative)(ADDIN_STATIC_DIR, filePath);
-  if (relToStaticDir.startsWith("..") || (0, import_node_path8.resolve)(ADDIN_STATIC_DIR, relToStaticDir) !== filePath) {
+  const filePath = (0, import_node_path9.resolve)((0, import_node_path9.join)(ADDIN_STATIC_DIR, urlPath));
+  const relToStaticDir = (0, import_node_path9.relative)(ADDIN_STATIC_DIR, filePath);
+  if (relToStaticDir.startsWith("..") || (0, import_node_path9.resolve)(ADDIN_STATIC_DIR, relToStaticDir) !== filePath) {
     res.writeHead(403, { "Content-Type": "text/plain" });
     res.end("403 Forbidden");
     return;
   }
-  if (!(0, import_node_fs13.existsSync)(filePath)) {
+  if (!(0, import_node_fs14.existsSync)(filePath)) {
     res.writeHead(404, { "Content-Type": "text/plain" });
     res.end("404 Not Found");
     return;
   }
-  const raw = (0, import_node_fs13.readFileSync)(filePath);
+  const raw = (0, import_node_fs14.readFileSync)(filePath);
   const mimeType = getMimeType(filePath);
   let content = raw;
-  if ((0, import_node_path8.extname)(filePath) === ".xml") {
+  if ((0, import_node_path9.extname)(filePath) === ".xml") {
     content = substituteManifestPort(
       raw.toString(),
       bridgeTls ? BRIDGE_DEFAULT_HTTPS_PORT : BRIDGE_DEFAULT_HTTP_PORT,
@@ -85564,7 +85756,7 @@ function serveStatic(req, res) {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Private-Network": "true"
   };
-  const isAssetImage = relToStaticDir.startsWith(`assets${import_node_path8.sep}`);
+  const isAssetImage = relToStaticDir.startsWith(`assets${import_node_path9.sep}`);
   if (!isAssetImage) {
     headers["Cache-Control"] = "no-store";
   }
@@ -85574,13 +85766,14 @@ function serveStatic(req, res) {
 var wsSelfTest = null;
 function startBridgeServer(onListening) {
   autoSideloadManifest(bridgeTls, BRIDGE_PORT);
-  const useTls = bridgeTls && (0, import_node_fs13.existsSync)(BRIDGE_CERT_PATH) && (0, import_node_fs13.existsSync)(BRIDGE_KEY_PATH);
-  const bridgeServer = useTls ? (0, import_node_https.createServer)({ cert: (0, import_node_fs13.readFileSync)(BRIDGE_CERT_PATH), key: (0, import_node_fs13.readFileSync)(BRIDGE_KEY_PATH) }, serveStatic) : (0, import_node_http3.createServer)(serveStatic);
+  refreshManifestHealth(bridgeTls, BRIDGE_PORT);
+  const useTls = bridgeTls && (0, import_node_fs14.existsSync)(BRIDGE_CERT_PATH) && (0, import_node_fs14.existsSync)(BRIDGE_KEY_PATH);
+  const bridgeServer = useTls ? (0, import_node_https.createServer)({ cert: (0, import_node_fs14.readFileSync)(BRIDGE_CERT_PATH), key: (0, import_node_fs14.readFileSync)(BRIDGE_KEY_PATH) }, serveStatic) : (0, import_node_http3.createServer)(serveStatic);
   const allowedOrigins = /* @__PURE__ */ new Set();
-  for (const host of ["localhost", "127.0.0.1", (0, import_node_os6.hostname)()]) {
+  for (const host of ["localhost", "127.0.0.1", (0, import_node_os7.hostname)()]) {
     allowedOrigins.add(`${useTls ? "https" : "http"}://${host.toLowerCase()}:${BRIDGE_PORT}`);
   }
-  for (const ifaces of Object.values((0, import_node_os6.networkInterfaces)())) {
+  for (const ifaces of Object.values((0, import_node_os7.networkInterfaces)())) {
     for (const iface of ifaces ?? []) {
       if (iface.family === "IPv4" && !iface.internal) {
         allowedOrigins.add(`${useTls ? "https" : "http"}://${iface.address}:${BRIDGE_PORT}`);
@@ -85702,6 +85895,7 @@ function startBridgeServer(onListening) {
           });
           failures = 0;
           wsSelfTest = { ok: true, checkedAt: (/* @__PURE__ */ new Date()).toISOString() };
+          refreshManifestHealth(bridgeTls, BRIDGE_PORT);
         } catch (err) {
           failures++;
           wsSelfTest = {
@@ -85738,7 +85932,8 @@ function startMcpHttpServer() {
           pid: process.pid,
           connections: pool.size,
           sessions: mcpHttpTransports.size,
-          bridge: bridgeActive
+          bridge: bridgeActive,
+          manifests: manifestHealthPayload()
         })
       );
       return;
@@ -85825,7 +86020,7 @@ if (enableStopDaemon) {
   }
 }
 if (stdioActive && !bridgeActive && !enableStopDaemon) {
-} else if (setupRequested) {
+} else if (setupRequested || fixManifestsRequested) {
 } else {
   runVersionCheck(PKG_VERSION);
 }
@@ -85834,7 +86029,7 @@ var activeInterfaces = [
   httpActive && `HTTP(:${MCP_HTTP_PORT})`,
   bridgeActive && `Bridge(:${BRIDGE_PORT})`
 ].filter(Boolean).join(" + ");
-if (enableStopDaemon || setupRequested) {
+if (enableStopDaemon || setupRequested || fixManifestsRequested) {
 } else if (stdioActive && !bridgeActive) {
   console.error("office-live-mcp started [STDIO proxy \u2192 shared daemon]");
 } else {

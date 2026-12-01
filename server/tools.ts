@@ -1,5 +1,7 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import type { ConnectionPool } from './bridge.ts'
+import { getManifestHealth } from './manifest-drift.ts'
+import { withTool } from './tool-helpers.ts'
 import { registerChartTools } from './tools/charts.ts'
 import { registerDocumentTools } from './tools/documents.ts'
 import { registerExcelTools } from './tools/excel.ts'
@@ -49,4 +51,62 @@ export function registerTools(
   registerExecTools(server, pool, getSessionId, getActiveSessionCount)
   registerWordTools(server, pool, getSessionId, getActiveSessionCount)
   registerExcelTools(server, pool, getSessionId, getActiveSessionCount)
+  registerStatusTool(server, pool, getSessionId, getActiveSessionCount)
+}
+
+/**
+ * Server-side status tool. This is the signal channel that still works when
+ * the taskpane itself cannot load (stale WEF manifest => "can't load the
+ * add-in"): the agent calls it, sees the drift, and can tell the user the
+ * exact fix instead of misdiagnosing it as a network problem.
+ */
+function registerStatusTool(
+  server: McpServer,
+  pool: ConnectionPool,
+  getSessionId: () => string | undefined,
+  getActiveSessionCount: () => number,
+): void {
+  server.tool(
+    'olm_status',
+    'Server-side status: connected documents, MCP sessions, and macOS add-in manifest health. If manifest health is stale or unreadable, the taskpane fails with "can\'t load the add-in" (looks like a network error but is not); follow the included fix instructions before blaming connectivity.',
+    withTool(async () => {
+      const health = getManifestHealth()
+      const documents = []
+      for (const [id, conn] of pool.entries()) {
+        documents.push({ id, filePath: conn.filePath, ready: conn.ready })
+      }
+      const fixHint =
+        health && health.status !== 'ok'
+          ? {
+              problem: `Installed Office add-in manifests are ${health.status} (${[...health.staleApps, ...health.unreadableApps].join(', ')}); the taskpane cannot load.`,
+              fix: 'Quit all Office apps completely (Cmd+Q), then run: npx office-live-mcp fix-manifests. After the fix, fully quit and reopen the app once more (the webview may have cached the error page).',
+            }
+          : undefined
+      return {
+        content: [
+          {
+            type: 'text' as const,
+            text: JSON.stringify(
+              {
+                sessionId: getSessionId() ?? null,
+                activeSessions: getActiveSessionCount(),
+                documents,
+                manifestHealth: health
+                  ? {
+                      status: health.status,
+                      staleApps: health.staleApps,
+                      unreadableApps: health.unreadableApps,
+                      checkedAt: health.checkedAt ?? null,
+                    }
+                  : 'unknown (non-macOS or not yet checked)',
+                ...(fixHint ? { fix: fixHint } : {}),
+              },
+              null,
+              2,
+            ),
+          },
+        ],
+      }
+    }),
+  )
 }

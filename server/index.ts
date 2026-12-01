@@ -16,8 +16,9 @@ import { currentBridgeToken, issueToken, requestHasValidToken } from './bridge-t
 import { resolveImageFileRequest } from './file-serve.ts'
 import { hasLocalHostHeader } from './host-check.ts'
 import { substituteManifestPort } from './manifest.ts'
+import { checkMacManifestHealth, getManifestHealth, setManifestHealth } from './manifest-drift.ts'
 import { handleOpenCodeProxy } from './opencode-proxy.ts'
-import { runSetup, syncMacManifests } from './setup.ts'
+import { runFixManifests, runSetup, syncMacManifests } from './setup.ts'
 import { handleSharePointCatalog, setManifestDir } from './sharepoint-catalog.ts'
 import { claimDaemonLock, discoverMcpEndpoint, readDaemonEnvFile, runStdioProxy, stopDaemon } from './stdio-proxy.ts'
 import { clearSessionWarnings, registerTools } from './tools.ts'
@@ -54,19 +55,22 @@ const PKG_VERSION: string = (() => {
 
 const cliArgs = process.argv.slice(2)
 const setupRequested = cliArgs[0] === 'setup'
+// Also match when invoked via the `office-live-mcp-fix-manifests` bin alias,
+// where argv[0] is empty and argv[1] carries the bin name.
+const fixManifestsRequested = cliArgs[0] === 'fix-manifests' || /fix-manifests$/.test(process.argv[1] ?? '')
 const enableStdio = cliArgs.includes('--stdio')
 const enableHttp = cliArgs.includes('--http')
 const enableBridge = cliArgs.includes('--bridge')
 const enableStopDaemon = cliArgs.includes('--stop-daemon')
 
 // Default: --stdio if no flags given
-const noFlagsGiven = !enableStdio && !enableHttp && !enableBridge && !setupRequested
-const stdioActive = (enableStdio || noFlagsGiven) && !enableStopDaemon && !setupRequested
+const noFlagsGiven = !enableStdio && !enableHttp && !enableBridge && !setupRequested && !fixManifestsRequested
+const stdioActive = (enableStdio || noFlagsGiven) && !enableStopDaemon && !setupRequested && !fixManifestsRequested
 // Mutable: the stdio proxy can fall back to in-process mode (bridge + http)
 // when the shared daemon cannot start — e.g. inside Claude Desktop's
 // sandboxed extension host, which kills detached child processes.
-let httpActive = enableHttp && !setupRequested
-let bridgeActive = enableBridge && !setupRequested
+let httpActive = enableHttp && !setupRequested && !fixManifestsRequested
+let bridgeActive = enableBridge && !setupRequested && !fixManifestsRequested
 
 // A standalone bridge/daemon start (manual nohup, dev server) must see the
 // same environment the stdio wrapper gives its spawned daemon:
@@ -127,6 +131,16 @@ if (setupRequested) {
     })
 }
 
+// Subcommand: fix-manifests (user-context repair of drifted WEF manifests)
+if (fixManifestsRequested) {
+  runFixManifests({ force: cliArgs.includes('--force') })
+    .then((code) => process.exit(code))
+    .catch((err: unknown) => {
+      console.error(err instanceof Error ? err.message : String(err))
+      process.exit(1)
+    })
+}
+
 // ---------------------------------------------------------------------------
 // TLS mode (config-driven via BRIDGE_TLS env var)
 // ---------------------------------------------------------------------------
@@ -164,6 +178,42 @@ function autoSideloadManifest(tls: boolean, port: number): void {
     } else if (result.action === 'error') {
       console.error(`[sideload] ${result.app}: ${result.detail}`)
     }
+  }
+}
+
+// Result of the last manifest drift check (reported on /health and via the
+// olm_status MCP tool). The auto-repair above can fail silently under TCC,
+// leaving the installed manifests pointing at a dead port while /health's
+// other fields all look healthy — the twice-observed "Add-in Error" outage.
+let lastManifestHealthKey: string | null = null
+
+/** Additive /health payload for the manifest drift state (null until checked). */
+function manifestHealthPayload(): Record<string, unknown> | null {
+  const health = getManifestHealth()
+  if (!health) return null
+  return {
+    status: health.status,
+    staleApps: health.staleApps,
+    unreadableApps: health.unreadableApps,
+    checkedAt: health.checkedAt ?? null,
+  }
+}
+
+function refreshManifestHealth(tls: boolean, port: number): void {
+  if (process.platform !== 'darwin') return
+  const summary = checkMacManifestHealth(tls, port)
+  setManifestHealth(summary)
+  const key = `${summary.status}:${summary.staleApps.join(',')}:${summary.unreadableApps.join(',')}`
+  if (key === lastManifestHealthKey) return
+  lastManifestHealthKey = key
+  if (summary.status === 'ok') {
+    console.error('[manifests] ok: all installed Office add-in manifests match the running bridge')
+  } else {
+    const apps = [...summary.staleApps, ...summary.unreadableApps].join(', ')
+    console.error(
+      `[manifests] ${summary.status}: ${apps} — the taskpane will fail with "can't load the add-in". ` +
+        'Fix: quit the Office apps (Cmd+Q) and run `npx office-live-mcp fix-manifests`.',
+    )
   }
 }
 
@@ -487,6 +537,7 @@ function serveStatic(req: IncomingMessage, res: ServerResponse): void {
         pid: process.pid,
         ws: wsSelfTest ? (wsSelfTest.ok ? 'ok' : 'fail') : 'unknown',
         wsCheckedAt: wsSelfTest?.checkedAt ?? null,
+        manifests: manifestHealthPayload(),
       }),
     )
     return
@@ -598,6 +649,7 @@ let wsSelfTest: { ok: boolean; checkedAt: string; error?: string } | null = null
 
 function startBridgeServer(onListening?: () => void): void {
   autoSideloadManifest(bridgeTls, BRIDGE_PORT)
+  refreshManifestHealth(bridgeTls, BRIDGE_PORT)
 
   // The fallback path can start the bridge after module load; re-check the
   // certs there so a missing cert degrades to plain HTTP instead of crashing.
@@ -796,6 +848,9 @@ function startBridgeServer(onListening?: () => void): void {
           })
           failures = 0
           wsSelfTest = { ok: true, checkedAt: new Date().toISOString() }
+          // Re-check manifest drift on the same cadence: the auto-repair can
+          // keep failing (TCC), and Word can rewrite the manifest on quit.
+          refreshManifestHealth(bridgeTls, BRIDGE_PORT)
         } catch (err) {
           failures++
           wsSelfTest = {
@@ -842,6 +897,7 @@ function startMcpHttpServer(): void {
           connections: pool.size,
           sessions: mcpHttpTransports.size,
           bridge: bridgeActive,
+          manifests: manifestHealthPayload(),
         }),
       )
       return
@@ -971,7 +1027,7 @@ if (enableStopDaemon) {
 
 if (stdioActive && !bridgeActive && !enableStopDaemon) {
   // Proxy mode: the daemon owns the update check; the wrapper stays silent.
-} else if (setupRequested) {
+} else if (setupRequested || fixManifestsRequested) {
   // setup is a one-shot command; no update check or server summary.
 } else {
   runVersionCheck(PKG_VERSION)
@@ -989,7 +1045,7 @@ const activeInterfaces = [
   .filter(Boolean)
   .join(' + ')
 
-if (enableStopDaemon || setupRequested) {
+if (enableStopDaemon || setupRequested || fixManifestsRequested) {
   // One-shot commands; no server summary applies.
 } else if (stdioActive && !bridgeActive) {
   console.error('office-live-mcp started [STDIO proxy → shared daemon]')

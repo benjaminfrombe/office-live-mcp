@@ -659,3 +659,93 @@ export async function configureOpenCodeMcp(): Promise<void> {
   writeFileSync(path, JSON.stringify(json, null, 2) + '\n')
   console.log(`[setup] OpenCode configured: ${path} — restart OpenCode to pick it up.`)
 }
+
+// ---------------------------------------------------------------------------
+// fix-manifests — user-context repair for drifted Office WEF manifests
+// ---------------------------------------------------------------------------
+
+/** Minimal parse of ~/.office-live-mcp/daemon.env (KEY=VALUE lines). */
+export function readDaemonEnvSimple(): Record<string, string> {
+  const out: Record<string, string> = {}
+  try {
+    for (const line of readFileSync(resolve(homedir(), '.office-live-mcp', 'daemon.env'), 'utf8').split('\n')) {
+      const m = /^([A-Z0-9_]+)=(.*)$/.exec(line.trim())
+      if (m) out[m[1]] = m[2]
+    }
+  } catch {
+    // No daemon.env: defaults apply.
+  }
+  return out
+}
+
+/** Names of Office apps currently running (macOS), via pgrep. */
+export function runningOfficeApps(): string[] {
+  const running: string[] = []
+  for (const app of Object.values(MAC_APPS)) {
+    try {
+      execFileSync('pgrep', ['-fi', `Microsoft ${app.label}`], { stdio: 'pipe' })
+      running.push(app.label)
+    } catch {
+      // pgrep exits 1 when no process matches.
+    }
+  }
+  return running
+}
+
+/**
+ * Repair the installed Office WEF manifests from the user's terminal, which
+ * (unlike the launchd-spawned daemon) has Full Disk Access and can actually
+ * write into the Office containers. Refuses to run while an Office app is
+ * up: Word rewrites the WEF manifest from its cache on quit, so a fix made
+ * behind a running app gets reverted. Idempotent.
+ */
+export async function runFixManifests(opts: { force?: boolean } = {}): Promise<number> {
+  console.log(`office-live-mcp fix-manifests (${process.platform})`)
+  if (process.platform !== 'darwin') {
+    console.log('Manifest sideloading is macOS-only; nothing to fix on this platform.')
+    return 0
+  }
+
+  const env = readDaemonEnvSimple()
+  const tls = env.BRIDGE_TLS === '1'
+  const port = Number(env.BRIDGE_PORT) || (tls ? 8791 : 8790)
+
+  const running = runningOfficeApps()
+  if (running.length > 0 && !opts.force) {
+    console.error(
+      `Running Office apps detected: ${running.join(', ')}\n` +
+        'Quit them completely (Cmd+Q) first — Word rewrites the manifest from its cache on quit,\n' +
+        'so a fix made while an app is running gets reverted. Override with --force.',
+    )
+    return 1
+  }
+
+  const results = syncMacManifests(tls, port)
+  let failed = false
+  for (const r of results) {
+    if (r.action === 'skipped') {
+      console.log(`  ${r.app}: not installed (no Office container)`)
+    } else if (r.action === 'ok') {
+      console.log(`  ${r.app}: already up to date (${tls ? 'HTTPS' : 'HTTP'}, port ${port})`)
+    } else if (r.action === 'installed' || r.action === 'updated') {
+      console.log(`  ${r.app}: manifest ${r.action} (${tls ? 'HTTPS' : 'HTTP'}, port ${port})`)
+    } else {
+      failed = true
+      console.error(`  ${r.app}: FAILED — ${r.detail ?? r.action}`)
+    }
+  }
+
+  const repaired = results.some((r) => r.action === 'installed' || r.action === 'updated')
+  if (repaired) {
+    console.log(
+      [
+        '',
+        'Recovery notes:',
+        '- Start the Office app again; the add-in pane should connect within seconds.',
+        "- If the pane still shows the old 'Add-in Error', the webview cached the error page:",
+        '  quit the app completely (Cmd+Q) and reopen it once more.',
+      ].join('\n'),
+    )
+  }
+  return failed ? 1 : 0
+}
