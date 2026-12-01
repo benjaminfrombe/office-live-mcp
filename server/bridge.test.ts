@@ -455,4 +455,42 @@ describe('ConnectionPool', () => {
       }
     })
   })
+
+  describe('sendLivenessProbe', () => {
+    it('resolves when the add-in answers the probe', async () => {
+      const ws = mockWs()
+      pool.add('test.pptx', makeConn(ws))
+      const probe = pool.sendLivenessProbe(ws, 1_000)
+      const sent = sentCommand(ws, 0)
+      expect(sent.action).toBe('ping')
+      pool.handleResponse(sent.id, 'response', { pong: true })
+      await expect(probe).resolves.toBeUndefined()
+    })
+
+    it('accepts an error-type reply as proof of life (the add-in responded)', async () => {
+      const ws = mockWs()
+      pool.add('test.pptx', makeConn(ws))
+      const probe = pool.sendLivenessProbe(ws, 1_000)
+      const sent = sentCommand(ws, 0)
+      pool.handleResponse(sent.id, 'error', undefined, 'boom')
+      await expect(probe).resolves.toBeUndefined()
+    })
+
+    it('rejects when the add-in stays silent past the timeout', async () => {
+      vi.useFakeTimers()
+      const ws = mockWs()
+      pool.add('test.pptx', makeConn(ws))
+      const probe = pool.sendLivenessProbe(ws, 1_000)
+      const expectation = expect(probe).rejects.toThrow('liveness probe')
+      await vi.advanceTimersByTimeAsync(1_001)
+      await expectation
+      vi.useRealTimers()
+    })
+
+    it('rejects at once for a closing/closed socket without sending', async () => {
+      const ws = mockWs({ readyState: 3 })
+      await expect(pool.sendLivenessProbe(ws, 1_000)).rejects.toThrow('closed')
+      expect(ws.send).not.toHaveBeenCalled()
+    })
+  })
 })

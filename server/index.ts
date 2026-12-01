@@ -11,7 +11,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import { isInitializeRequest } from '@modelcontextprotocol/sdk/types.js'
 import { WebSocket, WebSocketServer } from 'ws'
-import { ConnectionPool, startHeartbeat } from './bridge.ts'
+import { ConnectionPool, LIVENESS_PROBE_INTERVAL_MS, startHeartbeat } from './bridge.ts'
 import { currentBridgeToken, issueToken, requestHasValidToken } from './bridge-token.ts'
 import { resolveImageFileRequest } from './file-serve.ts'
 import { hasLocalHostHeader } from './host-check.ts'
@@ -650,6 +650,33 @@ function startBridgeServer(onListening?: () => void): void {
 
   // Detect half-open add-in sockets so commands fail fast instead of waiting out their timeout.
   startHeartbeat(wss)
+
+  // App-level liveness probes (daemon mode): every 15s, ask every pooled
+  // add-in for a protocol-level reply. A connection whose add-in JavaScript
+  // is wedged (webview alive, message handler gone) still answers the
+  // transport-level heartbeat pings but never answers this — it gets
+  // terminated and evicted, and the add-in reconnects on its own (it has
+  // backoff reconnect logic; observed ~11s after a daemon restart). This
+  // replaces "restart the daemon" as the recovery for a dead pane.
+  const probeStaleConnections = () => {
+    for (const [id, conn] of pool.entries()) {
+      pool.sendLivenessProbe(conn.ws).catch(() => {
+        console.error(
+          `[${new Date().toISOString()}] [bridge] Stale add-in connection evicted (${id}): ` +
+            'no reply to liveness probe. The add-in will reconnect automatically.',
+        )
+        pool.rejectPendingForSocket(conn.ws)
+        pool.removeBySocket(conn.ws)
+        try {
+          conn.ws.terminate()
+        } catch {
+          // already gone
+        }
+      })
+    }
+  }
+  const livenessTimer = setInterval(probeStaleConnections, LIVENESS_PROBE_INTERVAL_MS)
+  livenessTimer.unref()
 
   // Diagnostics (2026-11-06 wedge left no trace in the log): surface
   // WS-server-level errors and failed TLS handshakes explicitly.
