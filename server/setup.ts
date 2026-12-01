@@ -278,41 +278,31 @@ function setupMac(): void {
 
   const defaultPort = tls ? 8791 : 8790
   const port = Number(process.env.BRIDGE_PORT) || defaultPort
-  let installed = 0
-  let found = 0
+  // Single writer policy (2026-12-01): setup is the ONLY thing that writes the
+  // Office WEF manifests (the daemon no longer auto-sideloads — a detached
+  // daemon cannot due to TCC, and a foreground dev/test run writing ephemeral
+  // ports was the root cause of the recurring outages). All writing goes
+  // through syncMacManifests so there is exactly one implementation.
+  const results = syncMacManifests(tls, port, { addinDir: resolve(PROJECT_ROOT, 'addin') })
+  const installed = results.filter((r) => r.action === 'installed' || r.action === 'updated').length
+  const found = results.filter((r) => r.action !== 'skipped').length
 
-  for (const [key, app] of Object.entries(MAC_APPS)) {
-    const containerDir = resolve(homedir(), `Library/Containers/${app.container}`)
-    if (!existsSync(containerDir)) {
-      console.log(`[setup] ${app.label}: not installed, skipped`)
-      continue
+  for (const [key, result] of Object.entries(results)) {
+    if (result.action === 'skipped') {
+      console.log(`[setup] ${result.app}: not installed, skipped`)
+    } else if (result.action === 'ok') {
+      console.log(`[setup] ${result.app}: add-in manifest already up to date (${tls ? 'HTTPS' : 'HTTP'}, port ${port})`)
+    } else if (result.action === 'installed' || result.action === 'updated') {
+      console.log(`[setup] ${result.app}: add-in manifest installed (${tls ? 'HTTPS' : 'HTTP'}, port ${port})`)
+    } else if (result.action === 'missing-template') {
+      console.log(`[setup] ${result.app}: manifest ${result.detail} missing in package, skipped`)
+    } else {
+      console.log(
+        `[setup] ${result.app}: blocked by macOS privacy protection (TCC). ` +
+          'Grant your terminal Full Disk Access (System Settings → Privacy & Security) and rerun setup, ' +
+          `or run: node --experimental-strip-types scripts/sideload.ts --app ${key}`,
+      )
     }
-    found++
-    const manifest = manifestNameFor(app.manifest, tls)
-    const src = resolve(PROJECT_ROOT, 'addin', manifest)
-    if (!existsSync(src)) {
-      console.log(`[setup] ${app.label}: manifest ${manifest} missing in package, skipped`)
-      continue
-    }
-    const wefDir = resolve(containerDir, 'Data/Documents/wef')
-    const template = readFileSync(src, 'utf8')
-    try {
-      mkdirSync(wefDir, { recursive: true })
-      writeFileSync(resolve(wefDir, 'manifest.xml'), substituteManifestPort(template, defaultPort, port))
-    } catch (err: unknown) {
-      const code = (err as { code?: string }).code
-      if (code === 'EPERM' || code === 'EACCES') {
-        console.log(
-          `[setup] ${app.label}: blocked by macOS privacy protection (TCC). ` +
-            'Grant your terminal Full Disk Access (System Settings → Privacy & Security) and rerun setup, ' +
-            `or run: node --experimental-strip-types scripts/sideload.ts --app ${key}`,
-        )
-        continue
-      }
-      throw err
-    }
-    console.log(`[setup] ${app.label}: add-in manifest installed (${tls ? 'HTTPS' : 'HTTP'}, port ${port})`)
-    installed++
   }
 
   if (found === 0) {

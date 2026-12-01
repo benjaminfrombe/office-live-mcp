@@ -46807,7 +46807,7 @@ var require_lib4 = __commonJS({
 // server/index.ts
 var import_node_crypto3 = require("node:crypto");
 var import_node_fs13 = require("node:fs");
-var import_node_http3 = require("node:http");
+var import_node_http4 = require("node:http");
 var import_node_https = require("node:https");
 var import_node_os6 = require("node:os");
 var import_node_path8 = require("node:path");
@@ -76209,6 +76209,7 @@ var StdioServerTransport = class {
 var X_ALREADY_SENT = "x-hono-already-sent";
 
 // node_modules/@hono/node-server/dist/index.mjs
+var import_node_http = require("node:http");
 var import_node_http2 = require("node:http2");
 var import_node_stream = require("node:stream");
 
@@ -76240,19 +76241,178 @@ var RequestError = class extends Error {
     this.name = "RequestError";
   }
 };
+var nonJoinedHeaders = /* @__PURE__ */ new Set([
+  "age",
+  "authorization",
+  "content-length",
+  "content-type",
+  "etag",
+  "expires",
+  "from",
+  "host",
+  "if-modified-since",
+  "if-unmodified-since",
+  "last-modified",
+  "location",
+  "max-forwards",
+  "proxy-authorization",
+  "referer",
+  "retry-after",
+  "server",
+  "user-agent"
+]);
+var validHeaderName = /^[!#$%&'*+\-.^_`|~\dA-Za-z]+$/;
+var isHttpWhitespace = (code) => code === 9 || code === 10 || code === 13 || code === 32;
+var normalizeHeaderValue = (value) => {
+  if (!isHttpWhitespace(value.charCodeAt(0)) && !isHttpWhitespace(value.charCodeAt(value.length - 1))) return value;
+  let start = 0;
+  let end = value.length;
+  while (start < end && isHttpWhitespace(value.charCodeAt(start))) start++;
+  while (end > start && isHttpWhitespace(value.charCodeAt(end - 1))) end--;
+  return value.slice(start, end);
+};
+var forbiddenHeaderValue = /[\0\r\n]/;
+var GlobalHeaders = globalThis.Headers;
+var materializeHeaders = (rawHeaders, HeadersCtor = GlobalHeaders) => {
+  const headers = new HeadersCtor();
+  for (let i = 0; i < rawHeaders.length; i += 2) {
+    const name = rawHeaders[i];
+    if (!name.startsWith(":")) headers.append(name, rawHeaders[i + 1]);
+  }
+  return headers;
+};
+var RequestHeaders = class {
+  #incoming;
+  #rawHeaders;
+  #headers;
+  #invalidValue;
+  constructor(incoming) {
+    this.#incoming = incoming;
+    if (incoming instanceof import_node_http2.Http2ServerRequest) this.#rawHeaders = incoming.rawHeaders.slice();
+  }
+  get #lazyRawHeaders() {
+    return this.#rawHeaders ??= this.#incoming.rawHeaders.slice();
+  }
+  get #native() {
+    if (!this.#headers) {
+      this.#headers = materializeHeaders(this.#lazyRawHeaders);
+      this.#rawHeaders = void 0;
+    }
+    return this.#headers;
+  }
+  #normalizedName(name) {
+    if (typeof name !== "string") return;
+    if (!validHeaderName.test(name)) throw new TypeError(`Invalid header name: ${name}`);
+    return name.toLowerCase();
+  }
+  #lookupHttp1(lowerName) {
+    const headers = this.#incoming instanceof import_node_http2.Http2ServerRequest ? void 0 : this.#incoming.headers;
+    if (!headers || nonJoinedHeaders.has(lowerName) || lowerName === "set-cookie" || lowerName === "__proto__") return;
+    if (!Object.hasOwn(headers, lowerName)) return null;
+    const rawValue = headers[lowerName];
+    if (typeof rawValue === "string") {
+      const value = normalizeHeaderValue(rawValue);
+      return forbiddenHeaderValue.test(value) ? void 0 : value;
+    }
+  }
+  #lookup(rawHeaders, lowerName) {
+    const separator = lowerName === "cookie" ? "; " : ", ";
+    let value = null;
+    for (let i = 0; i < rawHeaders.length; i += 2) {
+      const rawName = rawHeaders[i];
+      if (rawName.length === lowerName.length && rawName.toLowerCase() === lowerName) {
+        const rawValue = normalizeHeaderValue(rawHeaders[i + 1]);
+        if (forbiddenHeaderValue.test(rawValue)) {
+          this.#invalidValue = true;
+          return;
+        }
+        value = value === null ? rawValue : value + separator + rawValue;
+      }
+    }
+    return value;
+  }
+  append(name, value) {
+    this.#native.append(name, value);
+  }
+  delete(name) {
+    this.#native.delete(name);
+  }
+  get(name) {
+    const lowerName = this.#normalizedName(name);
+    if (lowerName && !this.#headers && !this.#invalidValue) {
+      const http1Value = this.#lookupHttp1(lowerName);
+      if (http1Value !== void 0) return http1Value;
+      const value = this.#lookup(this.#lazyRawHeaders, lowerName);
+      if (value !== void 0) return value;
+    }
+    return this.#native.get(name);
+  }
+  has(name) {
+    const lowerName = this.#normalizedName(name);
+    if (lowerName && !this.#headers && !this.#invalidValue) {
+      const http1Value = this.#lookupHttp1(lowerName);
+      if (http1Value !== void 0) return http1Value !== null;
+      const value = this.#lookup(this.#lazyRawHeaders, lowerName);
+      if (value !== void 0) return value !== null;
+    }
+    return this.#native.has(name);
+  }
+  set(name, value) {
+    this.#native.set(name, value);
+  }
+  getSetCookie() {
+    return this.#native.getSetCookie();
+  }
+  keys() {
+    return this.#native.keys();
+  }
+  values() {
+    return this.#native.values();
+  }
+  entries() {
+    return this.#native.entries();
+  }
+  forEach(callback, thisArg) {
+    this.#native.forEach((value, key) => {
+      callback.call(thisArg, value, key, this);
+    });
+  }
+  [Symbol.iterator]() {
+    return this.entries();
+  }
+};
+Object.defineProperty(RequestHeaders.prototype, /* @__PURE__ */ Symbol.for("nodejs.util.inspect.custom"), { value: function(depth, options, inspectFn) {
+  return `Headers (lightweight) ${inspectFn(Object.fromEntries(this), {
+    ...options,
+    depth: depth == null ? null : depth - 1
+  })}`;
+} });
+Object.setPrototypeOf(RequestHeaders.prototype, GlobalHeaders.prototype);
+var newHeadersFromIncoming = (incoming) => globalThis.Headers === GlobalHeaders ? new RequestHeaders(incoming) : materializeHeaders(incoming.rawHeaders, globalThis.Headers);
 var reValidRequestUrl = /^\/[!#$&-;=?-\[\]_a-z~]*$/;
 var reDotSegment = /\/\.\.?(?:[/?#]|$)/;
 var reValidHost = /^[a-z0-9._-]+(?::(?:[1-5]\d{3,4}|[6-9]\d{3}))?$/;
+var validateRequestTarget = (target) => {
+  const backslash = target.indexOf("\\");
+  if (backslash !== -1) {
+    const query = target.indexOf("?");
+    if (query === -1 || backslash < query) throw new RequestError("Backslash in request path");
+  }
+};
 var buildUrl = (scheme, host, incomingUrl) => {
   const url2 = `${scheme}://${host}${incomingUrl}`;
   if (!reValidHost.test(host)) {
+    validateRequestTarget(incomingUrl);
     const urlObj = new URL(url2);
     if (urlObj.hostname.length !== host.length && urlObj.hostname !== (host.includes(":") ? host.replace(/:\d+$/, "") : host).toLowerCase()) throw new RequestError("Invalid host header");
     return urlObj.href;
   } else if (incomingUrl.length === 0) return url2 + "/";
   else {
     if (incomingUrl.charCodeAt(0) !== 47) throw new RequestError("Invalid URL");
-    if (!reValidRequestUrl.test(incomingUrl) || reDotSegment.test(incomingUrl)) return new URL(url2).href;
+    if (!reValidRequestUrl.test(incomingUrl) || reDotSegment.test(incomingUrl)) {
+      validateRequestTarget(incomingUrl);
+      return new URL(url2).href;
+    }
     return url2;
   }
 };
@@ -76261,7 +76421,11 @@ var toRequestError = (e) => {
   return new RequestError(e.message, { cause: e });
 };
 var GlobalRequest = global.Request;
-var Request$1 = class extends GlobalRequest {
+var Request$1 = class Request$12 extends GlobalRequest {
+  static [Symbol.hasInstance](instance) {
+    if (this === Request$12) return instance instanceof GlobalRequest || Function.prototype[Symbol.hasInstance].call(this, instance);
+    return Function.prototype[Symbol.hasInstance].call(this, instance);
+  }
   constructor(input2, options) {
     if (typeof input2 === "object" && getRequestCache in input2) {
       const hasReplacementBody = options !== void 0 && "body" in options && options.body != null;
@@ -76271,15 +76435,6 @@ var Request$1 = class extends GlobalRequest {
     if (typeof options?.body?.getReader !== "undefined") options.duplex ??= "half";
     super(input2, options);
   }
-};
-var newHeadersFromIncoming = (incoming) => {
-  const headerRecord = [];
-  const rawHeaders = incoming.rawHeaders;
-  for (let i = 0, len = rawHeaders.length; i < len; i += 2) {
-    const key = rawHeaders[i];
-    if (key.charCodeAt(0) !== 58) headerRecord.push([key, rawHeaders[i + 1]]);
-  }
-  return new Headers(headerRecord);
 };
 var wrapBodyStream = /* @__PURE__ */ Symbol("wrapBodyStream");
 var byteExactEncodings = /* @__PURE__ */ new Set([
@@ -76309,8 +76464,8 @@ var readBodyBufferedBeforeDisconnect = (incoming, chunks) => {
   else if (incomingWithRecovery[bodyBufferedLengthBeforeDisconnectKey] !== void 0 && incoming.readableLength !== incomingWithRecovery[bodyBufferedLengthBeforeDisconnectKey]) result = newBodyUnusableError();
   else {
     const bodyChunks = chunks ?? [];
-    const chunk = incoming.read();
-    if (chunk !== null) bodyChunks.push(toBufferChunk(chunk, incoming.readableEncoding));
+    let chunk;
+    while ((chunk = incoming.read()) !== null) bodyChunks.push(toBufferChunk(chunk, incoming.readableEncoding));
     const buffer = bodyChunks.length === 1 ? bodyChunks[0] : Buffer.concat(bodyChunks);
     result = buffer;
     const contentLength = incoming.headers["content-length"];
@@ -76617,6 +76772,7 @@ Object.defineProperty(requestPrototype, "signal", { get() {
   "cache",
   "credentials",
   "destination",
+  "duplex",
   "integrity",
   "mode",
   "redirect",
@@ -76650,6 +76806,9 @@ Object.defineProperty(requestPrototype, "blob", { value: function() {
     return new Response(buf, init).blob();
   });
 } });
+Object.defineProperty(requestPrototype, "bytes", { value: function() {
+  return this.arrayBuffer().then((buf) => new Uint8Array(buf));
+} });
 Object.defineProperty(requestPrototype, "json", { value: function() {
   if (this[bodyConsumedDirectlyKey]) return rejectBodyUnusable();
   return this.text().then(JSON.parse);
@@ -76674,6 +76833,7 @@ var newRequest = (incoming, defaultHostname) => {
   if (incomingUrl[0] !== "/" && (incomingUrl.startsWith("http://") || incomingUrl.startsWith("https://"))) {
     if (incoming instanceof import_node_http2.Http2ServerRequest) throw new RequestError("Absolute URL for :path is not allowed in HTTP/2");
     try {
+      validateRequestTarget(incomingUrl);
       req[urlKey] = new URL(incomingUrl).href;
     } catch (e) {
       throw new RequestError("Invalid absolute URL", { cause: e });
@@ -76703,6 +76863,10 @@ var GlobalResponse = global.Response;
 var Response$1 = class Response$12 {
   #body;
   #init;
+  static [Symbol.hasInstance](instance) {
+    if (this === Response$12) return instance instanceof GlobalResponse || Function.prototype[Symbol.hasInstance].call(this, instance);
+    return Function.prototype[Symbol.hasInstance].call(this, instance);
+  }
   [getResponseCache]() {
     const cache = this[cacheKey];
     const liveHeaders = cache && cache[2] instanceof Headers ? cache[2] : void 0;
@@ -76723,7 +76887,7 @@ var Response$1 = class Response$12 {
         this[getResponseCache]();
         return;
       }
-      this.#init = init instanceof Response$12 ? init.#init : init;
+      this.#init = #init in init ? init.#init : init;
       headers = new Headers(init.headers);
     } else this.#init = init;
     if (body == null || typeof body === "string" || typeof body?.getReader !== "undefined" || body instanceof Blob || body instanceof Uint8Array) this[cacheKey] = [
@@ -76764,6 +76928,7 @@ var Response$1 = class Response$12 {
 [
   "arrayBuffer",
   "blob",
+  "bytes",
   "clone",
   "formData",
   "json",
@@ -76837,6 +77002,11 @@ function writeFromReadableStreamDefaultReader(reader, writable, currentReadPromi
     reader.cancel(error62).catch(() => {
     });
   };
+  const stream = writable.stream;
+  if (writable.destroyed || stream?.closed || stream?.destroyed) {
+    cancel();
+    return reader.closed;
+  }
   writable.on("close", cancel);
   writable.on("error", cancel);
   (currentReadPromise ?? reader.read()).then(flow, handleStreamError);
@@ -76854,7 +77024,7 @@ function writeFromReadableStreamDefaultReader(reader, writable, currentReadPromi
     try {
       if (done) writable.end();
       else if (!writable.write(value)) writable.once("drain", onDrain);
-      else return reader.read().then(flow, handleStreamError);
+      else reader.read().then(flow, handleStreamError);
     } catch (e) {
       handleStreamError(e);
     }
@@ -76862,7 +77032,11 @@ function writeFromReadableStreamDefaultReader(reader, writable, currentReadPromi
 }
 function writeFromReadableStream(stream, writable) {
   if (stream.locked) throw new TypeError("ReadableStream is locked.");
-  else if (writable.destroyed) return;
+  else if (writable.destroyed) {
+    stream.cancel().catch(() => {
+    });
+    return;
+  }
   return writeFromReadableStreamDefaultReader(stream.getReader(), writable);
 }
 var buildOutgoingHttpHeaders = (headers, defaultContentType2) => {
@@ -76902,7 +77076,10 @@ var drainIncoming = (incoming) => {
   const forceClose = () => {
     cleanup();
     const socket = incoming.socket;
-    if (socket && !socket.destroyed) socket.destroySoon();
+    if (socket && !socket.destroyed) {
+      if (typeof socket.destroySoon === "function") socket.destroySoon();
+      else if (typeof socket.destroy === "function") socket.destroy();
+    }
   };
   const timer = setTimeout(forceClose, DRAIN_TIMEOUT_MS);
   timer.unref?.();
@@ -76919,7 +77096,7 @@ var makeCloseHandler = (req, incoming, outgoing, needsBodyCleanup) => () => {
   if (incoming.errored) {
     recordBodyBufferedBeforeDisconnect(incoming);
     req[abortRequest](incoming.errored.toString());
-  } else if (!outgoing.writableFinished) {
+  } else if (!outgoing.writableFinished || incoming instanceof import_node_http2.Http2ServerRequest && incoming.aborted) {
     recordBodyBufferedBeforeDisconnect(incoming);
     req[abortRequest]("Client connection prematurely closed.");
   }
@@ -76941,13 +77118,31 @@ var handleResponseError = (e, outgoing) => {
   if (err.code === "ERR_STREAM_PREMATURE_CLOSE") console.info("The user aborted a request.");
   else {
     console.error(e);
-    if (!outgoing.headersSent) outgoing.writeHead(500, { "Content-Type": "text/plain" });
+    if (!outgoing.headersSent) {
+      if (outgoing instanceof import_node_http.ServerResponse) outgoing._contentLength = null;
+      outgoing.writeHead(500, { "Content-Type": "text/plain" });
+    }
     outgoing.end(`Error: ${err.message}`);
     outgoing.destroy(err);
   }
 };
 var flushHeaders = (outgoing) => {
   if ("flushHeaders" in outgoing && outgoing.writable) outgoing.flushHeaders();
+};
+var trySetContentLength = (outgoing, status, length) => {
+  const http1 = outgoing;
+  if (http1._contentLength === null && http1._hasBody && http1.useChunkedEncodingByDefault && !http1._removedContLen && status >= 200 && status !== 204 && status !== 304 && !outgoing.hasHeader("content-length") && !outgoing.hasHeader("transfer-encoding") && !outgoing.hasHeader("trailer")) {
+    http1._contentLength = length;
+    return true;
+  }
+  return false;
+};
+var writeDefaultHeaders = (outgoing, status, length) => {
+  if (trySetContentLength(outgoing, status, length)) outgoing.writeHead(status, { "Content-Type": defaultContentType });
+  else outgoing.writeHead(status, {
+    "Content-Type": defaultContentType,
+    "Content-Length": length
+  });
 };
 var responseViaCache = async (res, outgoing) => {
   let [status, body, header] = res[cacheKey];
@@ -76956,22 +77151,13 @@ var responseViaCache = async (res, outgoing) => {
       outgoing.writeHead(status);
       outgoing.end();
     } else if (typeof body === "string") {
-      outgoing.writeHead(status, {
-        "Content-Type": defaultContentType,
-        "Content-Length": Buffer.byteLength(body)
-      });
+      writeDefaultHeaders(outgoing, status, Buffer.byteLength(body));
       outgoing.end(body);
     } else if (body instanceof Uint8Array) {
-      outgoing.writeHead(status, {
-        "Content-Type": defaultContentType,
-        "Content-Length": body.byteLength
-      });
+      writeDefaultHeaders(outgoing, status, body.byteLength);
       outgoing.end(body);
     } else if (body instanceof Blob) {
-      outgoing.writeHead(status, {
-        "Content-Type": defaultContentType,
-        "Content-Length": body.size
-      });
+      writeDefaultHeaders(outgoing, status, body.size);
       outgoing.end(new Uint8Array(await body.arrayBuffer()));
     } else {
       outgoing.writeHead(status, { "Content-Type": defaultContentType });
@@ -76982,6 +77168,8 @@ var responseViaCache = async (res, outgoing) => {
     return;
   }
   let hasContentLength = false;
+  let plainHeaders = false;
+  let canAutoLength = true;
   if (header instanceof Headers) {
     hasContentLength = header.has("content-length");
     header = buildOutgoingHttpHeaders(header, body === null ? void 0 : defaultContentType);
@@ -76989,14 +77177,25 @@ var responseViaCache = async (res, outgoing) => {
     const headerObj = new Headers(header);
     hasContentLength = headerObj.has("content-length");
     header = buildOutgoingHttpHeaders(headerObj, body === null ? void 0 : defaultContentType);
-  } else for (const key in header) if (key.length === 14 && key.toLowerCase() === "content-length") {
-    hasContentLength = true;
-    break;
+  } else {
+    plainHeaders = true;
+    for (const key in header) {
+      if (key.length === 14 && key.toLowerCase() === "content-length") {
+        hasContentLength = true;
+        break;
+      }
+      if (key.length === 17 && key.toLowerCase() === "transfer-encoding" || key.length === 7 && key.toLowerCase() === "trailer") canAutoLength = false;
+    }
   }
   if (!hasContentLength) {
-    if (typeof body === "string") header["Content-Length"] = Buffer.byteLength(body);
-    else if (body instanceof Uint8Array) header["Content-Length"] = body.byteLength;
-    else if (body instanceof Blob) header["Content-Length"] = body.size;
+    let length;
+    if (typeof body === "string") length = Buffer.byteLength(body);
+    else if (body instanceof Uint8Array) length = body.byteLength;
+    else if (body instanceof Blob) length = body.size;
+    if (length !== void 0 && (!plainHeaders || !canAutoLength || !trySetContentLength(outgoing, status, length))) {
+      if (plainHeaders) header = { ...header };
+      header["Content-Length"] = length;
+    }
   }
   outgoing.writeHead(status, header);
   if (body == null) outgoing.end();
@@ -77029,10 +77228,7 @@ var responseViaResponseObject = async (res, outgoing, options = {}) => {
       let maxReadCount = 2;
       for (let i = 0; i < maxReadCount; i++) {
         currentReadPromise ||= reader.read();
-        const chunk = await readWithoutBlocking(currentReadPromise).catch((e) => {
-          console.error(e);
-          done = true;
-        });
+        const chunk = await readWithoutBlocking(currentReadPromise);
         if (!chunk) {
           if (i === 1) {
             await new Promise((resolve4) => setTimeout(resolve4));
@@ -78521,7 +78717,7 @@ function substituteManifestPort(content, defaultPort, targetPort) {
 
 // server/opencode-proxy.ts
 var import_node_fs = require("node:fs");
-var import_node_http = require("node:http");
+var import_node_http3 = require("node:http");
 var import_node_os2 = require("node:os");
 var import_node_path = require("node:path");
 var MOUNT_PATH = "/opencode";
@@ -78538,7 +78734,7 @@ function service() {
   return cached2;
 }
 function pipe2(req, res, target, password, forwardPath) {
-  const upstream = (0, import_node_http.request)(
+  const upstream = (0, import_node_http3.request)(
     {
       protocol: target.protocol,
       hostname: target.hostname,
@@ -78747,38 +78943,23 @@ function setupMac() {
   }
   const defaultPort = tls ? 8791 : 8790;
   const port = Number(process.env.BRIDGE_PORT) || defaultPort;
-  let installed = 0;
-  let found = 0;
-  for (const [key, app] of Object.entries(MAC_APPS)) {
-    const containerDir = (0, import_node_path2.resolve)((0, import_node_os3.homedir)(), `Library/Containers/${app.container}`);
-    if (!(0, import_node_fs2.existsSync)(containerDir)) {
-      console.log(`[setup] ${app.label}: not installed, skipped`);
-      continue;
+  const results = syncMacManifests(tls, port, { addinDir: (0, import_node_path2.resolve)(PROJECT_ROOT, "addin") });
+  const installed = results.filter((r) => r.action === "installed" || r.action === "updated").length;
+  const found = results.filter((r) => r.action !== "skipped").length;
+  for (const [key, result] of Object.entries(results)) {
+    if (result.action === "skipped") {
+      console.log(`[setup] ${result.app}: not installed, skipped`);
+    } else if (result.action === "ok") {
+      console.log(`[setup] ${result.app}: add-in manifest already up to date (${tls ? "HTTPS" : "HTTP"}, port ${port})`);
+    } else if (result.action === "installed" || result.action === "updated") {
+      console.log(`[setup] ${result.app}: add-in manifest installed (${tls ? "HTTPS" : "HTTP"}, port ${port})`);
+    } else if (result.action === "missing-template") {
+      console.log(`[setup] ${result.app}: manifest ${result.detail} missing in package, skipped`);
+    } else {
+      console.log(
+        `[setup] ${result.app}: blocked by macOS privacy protection (TCC). Grant your terminal Full Disk Access (System Settings \u2192 Privacy & Security) and rerun setup, or run: node --experimental-strip-types scripts/sideload.ts --app ${key}`
+      );
     }
-    found++;
-    const manifest = manifestNameFor(app.manifest, tls);
-    const src = (0, import_node_path2.resolve)(PROJECT_ROOT, "addin", manifest);
-    if (!(0, import_node_fs2.existsSync)(src)) {
-      console.log(`[setup] ${app.label}: manifest ${manifest} missing in package, skipped`);
-      continue;
-    }
-    const wefDir = (0, import_node_path2.resolve)(containerDir, "Data/Documents/wef");
-    const template = (0, import_node_fs2.readFileSync)(src, "utf8");
-    try {
-      (0, import_node_fs2.mkdirSync)(wefDir, { recursive: true });
-      (0, import_node_fs2.writeFileSync)((0, import_node_path2.resolve)(wefDir, "manifest.xml"), substituteManifestPort(template, defaultPort, port));
-    } catch (err) {
-      const code = err.code;
-      if (code === "EPERM" || code === "EACCES") {
-        console.log(
-          `[setup] ${app.label}: blocked by macOS privacy protection (TCC). Grant your terminal Full Disk Access (System Settings \u2192 Privacy & Security) and rerun setup, or run: node --experimental-strip-types scripts/sideload.ts --app ${key}`
-        );
-        continue;
-      }
-      throw err;
-    }
-    console.log(`[setup] ${app.label}: add-in manifest installed (${tls ? "HTTPS" : "HTTP"}, port ${port})`);
-    installed++;
   }
   if (found === 0) {
     console.log("[setup] No Office apps found \u2014 nothing to sideload.");
@@ -85257,16 +85438,6 @@ if (bridgeActive && bridgeTls && (!(0, import_node_fs13.existsSync)(BRIDGE_CERT_
   process.exit(1);
 }
 var BRIDGE_PORT = Number(process.env.BRIDGE_PORT) || (bridgeTls ? BRIDGE_DEFAULT_HTTPS_PORT : BRIDGE_DEFAULT_HTTP_PORT);
-function autoSideloadManifest(tls, port) {
-  if (process.platform !== "darwin") return;
-  for (const result of syncMacManifests(tls, port)) {
-    if (result.action === "installed" || result.action === "updated") {
-      console.error(`[sideload] ${result.app}: manifest ${result.action} (${tls ? "HTTPS" : "HTTP"}, port ${port})`);
-    } else if (result.action === "error") {
-      console.error(`[sideload] ${result.app}: ${result.detail}`);
-    }
-  }
-}
 var pool = new ConnectionPool();
 var mcpHttpTransports = /* @__PURE__ */ new Map();
 function createMcpServer(getSessionId, getActiveSessionCount) {
@@ -85573,9 +85744,8 @@ function serveStatic(req, res) {
 }
 var wsSelfTest = null;
 function startBridgeServer(onListening) {
-  autoSideloadManifest(bridgeTls, BRIDGE_PORT);
   const useTls = bridgeTls && (0, import_node_fs13.existsSync)(BRIDGE_CERT_PATH) && (0, import_node_fs13.existsSync)(BRIDGE_KEY_PATH);
-  const bridgeServer = useTls ? (0, import_node_https.createServer)({ cert: (0, import_node_fs13.readFileSync)(BRIDGE_CERT_PATH), key: (0, import_node_fs13.readFileSync)(BRIDGE_KEY_PATH) }, serveStatic) : (0, import_node_http3.createServer)(serveStatic);
+  const bridgeServer = useTls ? (0, import_node_https.createServer)({ cert: (0, import_node_fs13.readFileSync)(BRIDGE_CERT_PATH), key: (0, import_node_fs13.readFileSync)(BRIDGE_KEY_PATH) }, serveStatic) : (0, import_node_http4.createServer)(serveStatic);
   const allowedOrigins = /* @__PURE__ */ new Set();
   for (const host of ["localhost", "127.0.0.1", (0, import_node_os6.hostname)()]) {
     allowedOrigins.add(`${useTls ? "https" : "http"}://${host.toLowerCase()}:${BRIDGE_PORT}`);
@@ -85766,7 +85936,7 @@ function startMcpHttpServer() {
     res.writeHead(404, { "Content-Type": "text/plain" });
     res.end("MCP endpoint is at /mcp");
   }
-  const mcpHttpServer = (0, import_node_http3.createServer)(handleMcpHttpRequest);
+  const mcpHttpServer = (0, import_node_http4.createServer)(handleMcpHttpRequest);
   mcpHttpServer.on("error", (err) => {
     if (err.code === "EADDRINUSE") {
       console.error(`Error: Port ${MCP_HTTP_PORT} is already in use. Another instance may be running.`);
