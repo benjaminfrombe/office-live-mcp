@@ -78,8 +78,11 @@ function registerStatusTool(
       const fixHint =
         health && health.status !== 'ok'
           ? {
-              problem: `Installed Office add-in manifests are ${health.status} (${[...health.staleApps, ...health.unreadableApps].join(', ')}); the taskpane cannot load.`,
-              fix: 'Quit all Office apps completely (Cmd+Q), then run: npx office-live-mcp fix-manifests. After the fix, fully quit and reopen the app once more (the webview may have cached the error page).',
+              problem: `Installed Office add-in manifests are ${health.status} (${[...health.staleApps, ...health.missingTemplateApps, ...health.unreadableApps].join(', ')}); the taskpane cannot load.`,
+              fix:
+                health.status === 'unreadable'
+                  ? 'The manifests could not be READ: this usually means the daemon process lacks Full Disk Access (macOS TCC), not that the manifests are wrong. Grant Full Disk Access to the terminal/launchd node binary, or run the drift check from a terminal that has it. If the manifests are actually stale: quit all Office apps (Cmd+Q), then run: npx office-live-mcp fix-manifests.'
+                  : 'Quit all Office apps completely (Cmd+Q), then run: npx office-live-mcp fix-manifests. After the fix, fully quit and reopen the app once more (the webview may have cached the error page).',
             }
           : undefined
       return {

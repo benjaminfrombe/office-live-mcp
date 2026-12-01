@@ -9,14 +9,28 @@
 // This module is the detection half: compare each installed WEF manifest
 // against the content the daemon would serve (transport + full SourceLocation
 // URL) and expose the result on /health and via the `olm_status` MCP tool.
-// Read access is not TCC-gated for these container subpaths in practice, but
-// an unreadable manifest is reported as its own status rather than guessed.
+//
+// TCC reality (observed 2026-12-01): a detached daemon (spawned by a stdio
+// wrapper or launchd, PPID 1) gets EPERM on BOTH read and write of the Office
+// containers — TCC attributes it to launchd, which lacks Full Disk Access.
+// Short-lived child processes of an FDA terminal keep the terminal's
+// attribution and read fine, which is why `fix-manifests` works from the
+// user's terminal while the daemon it diagnosed cannot even see the files.
+// An unreadable manifest is therefore reported as its own status with the
+// errno in the detail, never guessed.
 
 import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { resolve } from 'node:path'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { substituteManifestPort } from './manifest.ts'
 import { MAC_APPS, manifestNameFor } from './setup.ts'
+
+// Same resolution pattern as setup.ts: __dirname exists in the esbuild CJS
+// bundle (dist/index.cjs), import.meta.url in the ESM source. Resolving the
+// addin dir relative to this file keeps the check correct for the repo, the
+// global npm install and the bundle alike.
+const SCRIPT_DIR = typeof __dirname !== 'undefined' ? __dirname : dirname(fileURLToPath(import.meta.url))
 
 export type ManifestHealthStatus = 'ok' | 'stale' | 'unreadable' | 'skipped' | 'missing-template'
 
@@ -30,6 +44,7 @@ export interface ManifestHealthSummary {
   status: 'ok' | 'stale' | 'unreadable'
   staleApps: string[]
   unreadableApps: string[]
+  missingTemplateApps: string[]
   entries: ManifestHealthEntry[]
   checkedAt?: string
 }
@@ -46,7 +61,7 @@ export function checkMacManifestHealth(
   dirs: { homeDir?: string; addinDir?: string } = {},
 ): ManifestHealthSummary {
   const home = dirs.homeDir ?? homedir()
-  const addin = dirs.addinDir ?? resolve(import.meta.dirname ?? '.', '..', 'addin')
+  const addin = dirs.addinDir ?? resolve(SCRIPT_DIR, '..', 'addin')
   const defaultPort = tls ? 8791 : 8790
   const entries: ManifestHealthEntry[] = []
 
@@ -58,27 +73,40 @@ export function checkMacManifestHealth(
     }
     const manifest = manifestNameFor(app.manifest, tls)
     const src = resolve(addin, manifest)
-    if (!existsSync(src)) {
+    let expected: string
+    try {
+      expected = substituteManifestPort(readFileSync(src, 'utf8'), defaultPort, port)
+    } catch {
+      // Template missing or unreadable (race, permissions) — a broken install,
+      // not manifest drift; reported separately from stale.
       entries.push({ app: app.label, status: 'missing-template', detail: manifest })
       continue
     }
-    const expected = substituteManifestPort(readFileSync(src, 'utf8'), defaultPort, port)
     const dest = resolve(containerDir, 'Data/Documents/wef/manifest.xml')
 
     let current: string
     try {
       current = readFileSync(dest, 'utf8')
-    } catch {
-      entries.push({ app: app.label, status: 'unreadable' })
+    } catch (err: unknown) {
+      const code = (err as { code?: string }).code ?? 'unknown'
+      entries.push({ app: app.label, status: 'unreadable', detail: `read ${dest}: ${code}` })
       continue
     }
     entries.push(current === expected ? { app: app.label, status: 'ok' } : { app: app.label, status: 'stale' })
   }
 
-  const staleApps = entries.filter((e) => e.status === 'stale' || e.status === 'missing-template').map((e) => e.app)
+  const staleApps = entries.filter((e) => e.status === 'stale').map((e) => e.app)
   const unreadableApps = entries.filter((e) => e.status === 'unreadable').map((e) => e.app)
-  const status = unreadableApps.length > 0 ? 'unreadable' : staleApps.length > 0 ? 'stale' : 'ok'
-  return { status, staleApps, unreadableApps, entries }
+  const missingTemplateApps = entries.filter((e) => e.status === 'missing-template').map((e) => e.app)
+  const status =
+    unreadableApps.length > 0
+      ? 'unreadable'
+      : staleApps.length > 0
+        ? 'stale'
+        : missingTemplateApps.length > 0
+          ? 'stale'
+          : 'ok'
+  return { status, staleApps, unreadableApps, missingTemplateApps, entries }
 }
 
 // ---------------------------------------------------------------------------

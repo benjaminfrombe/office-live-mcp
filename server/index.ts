@@ -56,8 +56,10 @@ const PKG_VERSION: string = (() => {
 const cliArgs = process.argv.slice(2)
 const setupRequested = cliArgs[0] === 'setup'
 // Also match when invoked via the `office-live-mcp-fix-manifests` bin alias,
-// where argv[0] is empty and argv[1] carries the bin name.
-const fixManifestsRequested = cliArgs[0] === 'fix-manifests' || /fix-manifests$/.test(process.argv[1] ?? '')
+// where argv[0] is empty and argv[1] carries the bin name. Anchored on a path
+// separator so a coincidence elsewhere in the path cannot trigger it.
+const fixManifestsRequested =
+  cliArgs[0] === 'fix-manifests' || /(^|\/)office-live-mcp-fix-manifests$/.test(process.argv[1] ?? '')
 const enableStdio = cliArgs.includes('--stdio')
 const enableHttp = cliArgs.includes('--http')
 const enableBridge = cliArgs.includes('--bridge')
@@ -195,6 +197,10 @@ function manifestHealthPayload(): Record<string, unknown> | null {
     status: health.status,
     staleApps: health.staleApps,
     unreadableApps: health.unreadableApps,
+    missingTemplateApps: health.missingTemplateApps,
+    unreadableDetails: health.entries
+      .filter((e) => e.status === 'unreadable')
+      .map((e) => ({ app: e.app, detail: e.detail ?? null })),
     checkedAt: health.checkedAt ?? null,
   }
 }
@@ -209,7 +215,7 @@ function refreshManifestHealth(tls: boolean, port: number): void {
   if (summary.status === 'ok') {
     console.error('[manifests] ok: all installed Office add-in manifests match the running bridge')
   } else {
-    const apps = [...summary.staleApps, ...summary.unreadableApps].join(', ')
+    const apps = [...summary.staleApps, ...summary.missingTemplateApps, ...summary.unreadableApps].join(', ')
     console.error(
       `[manifests] ${summary.status}: ${apps} — the taskpane will fail with "can't load the add-in". ` +
         'Fix: quit the Office apps (Cmd+Q) and run `npx office-live-mcp fix-manifests`.',

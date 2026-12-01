@@ -46811,7 +46811,7 @@ var import_node_http3 = require("node:http");
 var import_node_https = require("node:https");
 var import_node_os7 = require("node:os");
 var import_node_path9 = require("node:path");
-var import_node_url4 = require("node:url");
+var import_node_url5 = require("node:url");
 
 // node_modules/zod/v3/helpers/util.js
 var util;
@@ -78523,6 +78523,7 @@ function substituteManifestPort(content, defaultPort, targetPort) {
 var import_node_fs2 = require("node:fs");
 var import_node_os3 = require("node:os");
 var import_node_path2 = require("node:path");
+var import_node_url2 = require("node:url");
 
 // server/setup.ts
 var import_node_child_process = require("node:child_process");
@@ -78988,10 +78989,11 @@ async function configureOpenCodeMcp() {
   (0, import_node_fs.writeFileSync)(path, JSON.stringify(json3, null, 2) + "\n");
   console.log(`[setup] OpenCode configured: ${path} \u2014 restart OpenCode to pick it up.`);
 }
-function readDaemonEnvSimple() {
+function readDaemonEnvSimple(envPath) {
   const out = {};
   try {
-    for (const line of (0, import_node_fs.readFileSync)((0, import_node_path.resolve)((0, import_node_os2.homedir)(), ".office-live-mcp", "daemon.env"), "utf8").split("\n")) {
+    const path = envPath ?? (0, import_node_path.resolve)((0, import_node_os2.homedir)(), ".office-live-mcp", "daemon.env");
+    for (const line of (0, import_node_fs.readFileSync)(path, "utf8").split("\n")) {
       const m = /^([A-Z0-9_]+)=(.*)$/.exec(line.trim());
       if (m) out[m[1]] = m[2];
     }
@@ -78999,11 +79001,11 @@ function readDaemonEnvSimple() {
   }
   return out;
 }
-function runningOfficeApps() {
+function runningOfficeApps(runner = import_node_child_process.execFileSync) {
   const running = [];
   for (const app of Object.values(MAC_APPS)) {
     try {
-      (0, import_node_child_process.execFileSync)("pgrep", ["-fi", `Microsoft ${app.label}`], { stdio: "pipe" });
+      runner("pgrep", ["-fi", `/MacOS/Microsoft ${app.label}( |$)`]);
       running.push(app.label);
     } catch {
     }
@@ -79039,7 +79041,8 @@ so a fix made while an app is running gets reverted. Override with --force.`
       console.log(`  ${r.app}: manifest ${r.action} (${tls ? "HTTPS" : "HTTP"}, port ${port})`);
     } else {
       failed = true;
-      console.error(`  ${r.app}: FAILED \u2014 ${r.detail ?? r.action}`);
+      const tccHint = /TCC|privacy/i.test(r.detail ?? "") ? " \u2014 grant Full Disk Access to your terminal app and retry" : "";
+      console.error(`  ${r.app}: FAILED \u2014 ${r.detail ?? r.action}${tccHint}`);
     }
   }
   const repaired = results.some((r) => r.action === "installed" || r.action === "updated");
@@ -79059,9 +79062,10 @@ so a fix made while an app is running gets reverted. Override with --force.`
 
 // server/manifest-drift.ts
 var import_meta2 = {};
+var SCRIPT_DIR2 = typeof __dirname !== "undefined" ? __dirname : (0, import_node_path2.dirname)((0, import_node_url2.fileURLToPath)(import_meta2.url));
 function checkMacManifestHealth(tls, port, dirs = {}) {
   const home = dirs.homeDir ?? (0, import_node_os3.homedir)();
-  const addin = dirs.addinDir ?? (0, import_node_path2.resolve)(import_meta2.dirname ?? ".", "..", "addin");
+  const addin = dirs.addinDir ?? (0, import_node_path2.resolve)(SCRIPT_DIR2, "..", "addin");
   const defaultPort = tls ? 8791 : 8790;
   const entries = [];
   for (const app of Object.values(MAC_APPS)) {
@@ -79072,25 +79076,29 @@ function checkMacManifestHealth(tls, port, dirs = {}) {
     }
     const manifest = manifestNameFor(app.manifest, tls);
     const src = (0, import_node_path2.resolve)(addin, manifest);
-    if (!(0, import_node_fs2.existsSync)(src)) {
+    let expected;
+    try {
+      expected = substituteManifestPort((0, import_node_fs2.readFileSync)(src, "utf8"), defaultPort, port);
+    } catch {
       entries.push({ app: app.label, status: "missing-template", detail: manifest });
       continue;
     }
-    const expected = substituteManifestPort((0, import_node_fs2.readFileSync)(src, "utf8"), defaultPort, port);
     const dest = (0, import_node_path2.resolve)(containerDir, "Data/Documents/wef/manifest.xml");
     let current;
     try {
       current = (0, import_node_fs2.readFileSync)(dest, "utf8");
-    } catch {
-      entries.push({ app: app.label, status: "unreadable" });
+    } catch (err) {
+      const code = err.code ?? "unknown";
+      entries.push({ app: app.label, status: "unreadable", detail: `read ${dest}: ${code}` });
       continue;
     }
     entries.push(current === expected ? { app: app.label, status: "ok" } : { app: app.label, status: "stale" });
   }
-  const staleApps = entries.filter((e) => e.status === "stale" || e.status === "missing-template").map((e) => e.app);
+  const staleApps = entries.filter((e) => e.status === "stale").map((e) => e.app);
   const unreadableApps = entries.filter((e) => e.status === "unreadable").map((e) => e.app);
-  const status = unreadableApps.length > 0 ? "unreadable" : staleApps.length > 0 ? "stale" : "ok";
-  return { status, staleApps, unreadableApps, entries };
+  const missingTemplateApps = entries.filter((e) => e.status === "missing-template").map((e) => e.app);
+  const status = unreadableApps.length > 0 ? "unreadable" : staleApps.length > 0 ? "stale" : missingTemplateApps.length > 0 ? "stale" : "ok";
+  return { status, staleApps, unreadableApps, missingTemplateApps, entries };
 }
 var manifestHealth = null;
 function getManifestHealth() {
@@ -80534,7 +80542,7 @@ async function extractDeckText(zipBuffer, slideIndices, includeNotes) {
 var import_node_fs6 = require("node:fs");
 var import_node_os6 = require("node:os");
 var import_node_path6 = require("node:path");
-var import_node_url2 = require("node:url");
+var import_node_url3 = require("node:url");
 var localCopyCache = /* @__PURE__ */ new Map();
 var themeCache = /* @__PURE__ */ new Map();
 var sessionConcurrentWarnings = /* @__PURE__ */ new Map();
@@ -80610,7 +80618,7 @@ function globToRegExp(pattern) {
   return new RegExp(`^${escaped}$`, "i");
 }
 function toLocalFilePath(filePath) {
-  return filePath.startsWith("file://") ? (0, import_node_url2.fileURLToPath)(filePath) : filePath;
+  return filePath.startsWith("file://") ? (0, import_node_url3.fileURLToPath)(filePath) : filePath;
 }
 async function getLocalCopyPath(connPool, target) {
   const filePath = target.filePath;
@@ -83025,7 +83033,7 @@ var import_node_fs10 = require("node:fs");
 // server/icons.ts
 var import_node_fs9 = require("node:fs");
 var import_node_path8 = require("node:path");
-var import_node_url3 = require("node:url");
+var import_node_url4 = require("node:url");
 var import_meta3 = {};
 var MANIFEST_URL = "https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/fonts/FluentSystemIcons-Regular.json";
 var CDN_BASE = "https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets";
@@ -83061,7 +83069,7 @@ function buildIndexFromManifest(manifest) {
 }
 function loadStaticIndex() {
   try {
-    const dir = (0, import_node_path8.dirname)((0, import_node_url3.fileURLToPath)(import_meta3.url));
+    const dir = (0, import_node_path8.dirname)((0, import_node_url4.fileURLToPath)(import_meta3.url));
     const raw = (0, import_node_fs9.readFileSync)((0, import_node_path8.join)(dir, "icon-index.json"), "utf-8");
     const data = JSON.parse(raw);
     return data.map((e) => ({
@@ -85259,8 +85267,8 @@ function registerStatusTool(server, pool2, getSessionId, getActiveSessionCount) 
         documents.push({ id, filePath: conn.filePath, ready: conn.ready });
       }
       const fixHint = health && health.status !== "ok" ? {
-        problem: `Installed Office add-in manifests are ${health.status} (${[...health.staleApps, ...health.unreadableApps].join(", ")}); the taskpane cannot load.`,
-        fix: "Quit all Office apps completely (Cmd+Q), then run: npx office-live-mcp fix-manifests. After the fix, fully quit and reopen the app once more (the webview may have cached the error page)."
+        problem: `Installed Office add-in manifests are ${health.status} (${[...health.staleApps, ...health.missingTemplateApps, ...health.unreadableApps].join(", ")}); the taskpane cannot load.`,
+        fix: health.status === "unreadable" ? "The manifests could not be READ: this usually means the daemon process lacks Full Disk Access (macOS TCC), not that the manifests are wrong. Grant Full Disk Access to the terminal/launchd node binary, or run the drift check from a terminal that has it. If the manifests are actually stale: quit all Office apps (Cmd+Q), then run: npx office-live-mcp fix-manifests." : "Quit all Office apps completely (Cmd+Q), then run: npx office-live-mcp fix-manifests. After the fix, fully quit and reopen the app once more (the webview may have cached the error page)."
       } : void 0;
       return {
         content: [
@@ -85347,8 +85355,8 @@ var BRIDGE_DEFAULT_HTTP_PORT = 8790;
 var BRIDGE_DEFAULT_HTTPS_PORT = 8791;
 var MCP_HTTP_PORT = Number(process.env.MCP_PORT) || 8792;
 var MAX_HTTP_BODY_BYTES = 16 * 1024 * 1024;
-var SCRIPT_DIR2 = typeof __dirname !== "undefined" ? __dirname : (0, import_node_path9.dirname)((0, import_node_url4.fileURLToPath)(import_meta4.url));
-var PROJECT_ROOT2 = (0, import_node_path9.resolve)(SCRIPT_DIR2, "..");
+var SCRIPT_DIR3 = typeof __dirname !== "undefined" ? __dirname : (0, import_node_path9.dirname)((0, import_node_url5.fileURLToPath)(import_meta4.url));
+var PROJECT_ROOT2 = (0, import_node_path9.resolve)(SCRIPT_DIR3, "..");
 var BRIDGE_CERT_PATH = process.env.BRIDGE_CERT_PATH || (0, import_node_path9.resolve)(PROJECT_ROOT2, "certs", "localhost.pem");
 var BRIDGE_KEY_PATH = process.env.BRIDGE_KEY_PATH || (0, import_node_path9.resolve)(PROJECT_ROOT2, "certs", "localhost-key.pem");
 var ADDIN_STATIC_DIR = (0, import_node_path9.resolve)(PROJECT_ROOT2, "addin");
@@ -85362,7 +85370,7 @@ var PKG_VERSION = (() => {
 })();
 var cliArgs = process.argv.slice(2);
 var setupRequested = cliArgs[0] === "setup";
-var fixManifestsRequested = cliArgs[0] === "fix-manifests" || /fix-manifests$/.test(process.argv[1] ?? "");
+var fixManifestsRequested = cliArgs[0] === "fix-manifests" || /(^|\/)office-live-mcp-fix-manifests$/.test(process.argv[1] ?? "");
 var enableStdio = cliArgs.includes("--stdio");
 var enableHttp = cliArgs.includes("--http");
 var enableBridge = cliArgs.includes("--bridge");
@@ -85439,6 +85447,8 @@ function manifestHealthPayload() {
     status: health.status,
     staleApps: health.staleApps,
     unreadableApps: health.unreadableApps,
+    missingTemplateApps: health.missingTemplateApps,
+    unreadableDetails: health.entries.filter((e) => e.status === "unreadable").map((e) => ({ app: e.app, detail: e.detail ?? null })),
     checkedAt: health.checkedAt ?? null
   };
 }
@@ -85452,7 +85462,7 @@ function refreshManifestHealth(tls, port) {
   if (summary.status === "ok") {
     console.error("[manifests] ok: all installed Office add-in manifests match the running bridge");
   } else {
-    const apps = [...summary.staleApps, ...summary.unreadableApps].join(", ");
+    const apps = [...summary.staleApps, ...summary.missingTemplateApps, ...summary.unreadableApps].join(", ");
     console.error(
       `[manifests] ${summary.status}: ${apps} \u2014 the taskpane will fail with "can't load the add-in". Fix: quit the Office apps (Cmd+Q) and run \`npx office-live-mcp fix-manifests\`.`
     );

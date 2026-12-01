@@ -58,6 +58,16 @@ describe('checkMacManifestHealth', () => {
     expect(summary.unreadableApps).toEqual(['Excel'])
   })
 
+  it('reports missing templates separately from stale drift', () => {
+    for (const container of ['com.microsoft.Powerpoint', 'com.microsoft.Word', 'com.microsoft.Excel']) {
+      mkdirSync(wefPath(container), { recursive: true })
+    }
+    const summary = checkMacManifestHealth(true, 8791, { homeDir: home, addinDir: join(home, 'no-such-addin') })
+    expect(summary.missingTemplateApps.length).toBe(3)
+    expect(summary.staleApps).toEqual([])
+    expect(summary.status).toBe('stale')
+  })
+
   it('skips apps without an Office container and reports missing templates', () => {
     const summary = checkMacManifestHealth(true, 8791, { homeDir: home, addinDir: addin })
     expect(summary.status).toBe('ok')
@@ -77,7 +87,13 @@ describe('checkMacManifestHealth', () => {
 describe('setManifestHealth', () => {
   it('stores the summary with a checkedAt timestamp', async () => {
     const { getManifestHealth } = await import('./manifest-drift.ts')
-    setManifestHealth({ status: 'stale', staleApps: ['Word'], unreadableApps: [], entries: [] })
+    setManifestHealth({
+      status: 'stale',
+      staleApps: ['Word'],
+      unreadableApps: [],
+      missingTemplateApps: [],
+      entries: [],
+    })
     const stored = getManifestHealth()
     expect(stored?.status).toBe('stale')
     expect(stored?.checkedAt).toBeTruthy()

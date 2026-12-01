@@ -665,10 +665,11 @@ export async function configureOpenCodeMcp(): Promise<void> {
 // ---------------------------------------------------------------------------
 
 /** Minimal parse of ~/.office-live-mcp/daemon.env (KEY=VALUE lines). */
-export function readDaemonEnvSimple(): Record<string, string> {
+export function readDaemonEnvSimple(envPath?: string): Record<string, string> {
   const out: Record<string, string> = {}
   try {
-    for (const line of readFileSync(resolve(homedir(), '.office-live-mcp', 'daemon.env'), 'utf8').split('\n')) {
+    const path = envPath ?? resolve(homedir(), '.office-live-mcp', 'daemon.env')
+    for (const line of readFileSync(path, 'utf8').split('\n')) {
       const m = /^([A-Z0-9_]+)=(.*)$/.exec(line.trim())
       if (m) out[m[1]] = m[2]
     }
@@ -679,11 +680,13 @@ export function readDaemonEnvSimple(): Record<string, string> {
 }
 
 /** Names of Office apps currently running (macOS), via pgrep. */
-export function runningOfficeApps(): string[] {
+export function runningOfficeApps(runner: (file: string, args: readonly string[]) => Buffer = execFileSync): string[] {
   const running: string[] = []
   for (const app of Object.values(MAC_APPS)) {
     try {
-      execFileSync('pgrep', ['-fi', `Microsoft ${app.label}`], { stdio: 'pipe' })
+      // Match the app bundle binary path, not any command line containing
+      // "Microsoft <App>" (a document path or script arg must not block the fix).
+      runner('pgrep', ['-fi', `/MacOS/Microsoft ${app.label}( |$)`])
       running.push(app.label)
     } catch {
       // pgrep exits 1 when no process matches.
@@ -731,7 +734,10 @@ export async function runFixManifests(opts: { force?: boolean } = {}): Promise<n
       console.log(`  ${r.app}: manifest ${r.action} (${tls ? 'HTTPS' : 'HTTP'}, port ${port})`)
     } else {
       failed = true
-      console.error(`  ${r.app}: FAILED — ${r.detail ?? r.action}`)
+      const tccHint = /TCC|privacy/i.test(r.detail ?? '')
+        ? ' — grant Full Disk Access to your terminal app and retry'
+        : ''
+      console.error(`  ${r.app}: FAILED — ${r.detail ?? r.action}${tccHint}`)
     }
   }
 
