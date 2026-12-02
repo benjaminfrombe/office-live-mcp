@@ -314,11 +314,14 @@ afterAll(async () => {
   rmSync(TEST_HOME_DIR, { recursive: true, force: true })
 })
 
-/** mtime + content fingerprint of the developer's real Office Wef manifests. */
+/** mtime + content fingerprint of the developer's real Office Wef manifests.
+ * Reads the REAL home (saved by server/test-setup.ts before HOME was
+ * redirected to the fake one) — homedir() inside tests points at the fake. */
 function readRealWefState(): Record<string, string> {
   const state: Record<string, string> = {}
+  const realHome = process.env.OLM_REAL_HOME || homedir()
   for (const container of ['com.microsoft.Powerpoint', 'com.microsoft.Word', 'com.microsoft.Excel']) {
-    const p = resolve(homedir(), 'Library/Containers', container, 'Data/Documents/wef/manifest.xml')
+    const p = resolve(realHome, 'Library/Containers', container, 'Data/Documents/wef/manifest.xml')
     try {
       state[container] = `${statSync(p).mtimeMs}:${readFileSync(p, 'utf8').length}`
     } catch {
