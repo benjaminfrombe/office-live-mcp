@@ -284,10 +284,15 @@ function setupMac(): void {
   // ports was the root cause of the recurring outages). All writing goes
   // through syncMacManifests so there is exactly one implementation.
   const results = syncMacManifests(tls, port, { addinDir: resolve(PROJECT_ROOT, 'addin') })
-  const installed = results.filter((r) => r.action === 'installed' || r.action === 'updated').length
+  // syncMacManifests iterates Object.values(MAC_APPS), so results[i] matches
+  // Object.keys(MAC_APPS)[i] — zip them to recover the CLI app key ("0"/"1"/
+  // "2" would make the --app hint in the error branch below meaningless).
+  const appKeys = Object.keys(MAC_APPS)
+  const installed = results.filter((r) => r.action !== 'skipped' && r.action !== 'missing-template').length
   const found = results.filter((r) => r.action !== 'skipped').length
 
-  for (const [key, result] of Object.entries(results)) {
+  for (const [index, result] of results.entries()) {
+    const appKey = appKeys[index] ?? result.app.toLowerCase()
     if (result.action === 'skipped') {
       console.log(`[setup] ${result.app}: not installed, skipped`)
     } else if (result.action === 'ok') {
@@ -296,12 +301,14 @@ function setupMac(): void {
       console.log(`[setup] ${result.app}: add-in manifest installed (${tls ? 'HTTPS' : 'HTTP'}, port ${port})`)
     } else if (result.action === 'missing-template') {
       console.log(`[setup] ${result.app}: manifest ${result.detail} missing in package, skipped`)
-    } else {
+    } else if (/TCC|privacy/i.test(result.detail ?? '')) {
       console.log(
         `[setup] ${result.app}: blocked by macOS privacy protection (TCC). ` +
           'Grant your terminal Full Disk Access (System Settings → Privacy & Security) and rerun setup, ' +
-          `or run: node --experimental-strip-types scripts/sideload.ts --app ${key}`,
+          `or run: node --experimental-strip-types scripts/sideload.ts --app ${appKey}`,
       )
+    } else {
+      console.log(`[setup] ${result.app}: FAILED — ${result.detail ?? result.action}`)
     }
   }
 

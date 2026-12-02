@@ -78944,9 +78944,11 @@ function setupMac() {
   const defaultPort = tls ? 8791 : 8790;
   const port = Number(process.env.BRIDGE_PORT) || defaultPort;
   const results = syncMacManifests(tls, port, { addinDir: (0, import_node_path2.resolve)(PROJECT_ROOT, "addin") });
-  const installed = results.filter((r) => r.action === "installed" || r.action === "updated").length;
+  const appKeys = Object.keys(MAC_APPS);
+  const installed = results.filter((r) => r.action !== "skipped" && r.action !== "missing-template").length;
   const found = results.filter((r) => r.action !== "skipped").length;
-  for (const [key, result] of Object.entries(results)) {
+  for (const [index, result] of results.entries()) {
+    const appKey = appKeys[index] ?? result.app.toLowerCase();
     if (result.action === "skipped") {
       console.log(`[setup] ${result.app}: not installed, skipped`);
     } else if (result.action === "ok") {
@@ -78955,10 +78957,12 @@ function setupMac() {
       console.log(`[setup] ${result.app}: add-in manifest installed (${tls ? "HTTPS" : "HTTP"}, port ${port})`);
     } else if (result.action === "missing-template") {
       console.log(`[setup] ${result.app}: manifest ${result.detail} missing in package, skipped`);
-    } else {
+    } else if (/TCC|privacy/i.test(result.detail ?? "")) {
       console.log(
-        `[setup] ${result.app}: blocked by macOS privacy protection (TCC). Grant your terminal Full Disk Access (System Settings \u2192 Privacy & Security) and rerun setup, or run: node --experimental-strip-types scripts/sideload.ts --app ${key}`
+        `[setup] ${result.app}: blocked by macOS privacy protection (TCC). Grant your terminal Full Disk Access (System Settings \u2192 Privacy & Security) and rerun setup, or run: node --experimental-strip-types scripts/sideload.ts --app ${appKey}`
       );
+    } else {
+      console.log(`[setup] ${result.app}: FAILED \u2014 ${result.detail ?? result.action}`);
     }
   }
   if (found === 0) {
