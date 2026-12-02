@@ -79009,38 +79009,27 @@ function setupMac() {
   }
   const defaultPort = tls ? 8791 : 8790;
   const port = Number(process.env.BRIDGE_PORT) || defaultPort;
-  let installed = 0;
-  let found = 0;
-  for (const [key, app] of Object.entries(MAC_APPS)) {
-    const containerDir = (0, import_node_path2.resolve)((0, import_node_os3.homedir)(), `Library/Containers/${app.container}`);
-    if (!(0, import_node_fs2.existsSync)(containerDir)) {
-      console.log(`[setup] ${app.label}: not installed, skipped`);
-      continue;
+  const results = syncMacManifests(tls, port, { addinDir: (0, import_node_path2.resolve)(PROJECT_ROOT, "addin") });
+  const appKeys = Object.keys(MAC_APPS);
+  const installed = results.filter((r) => r.action !== "skipped" && r.action !== "missing-template").length;
+  const found = results.filter((r) => r.action !== "skipped").length;
+  for (const [index, result] of results.entries()) {
+    const appKey = appKeys[index] ?? result.app.toLowerCase();
+    if (result.action === "skipped") {
+      console.log(`[setup] ${result.app}: not installed, skipped`);
+    } else if (result.action === "ok") {
+      console.log(`[setup] ${result.app}: add-in manifest already up to date (${tls ? "HTTPS" : "HTTP"}, port ${port})`);
+    } else if (result.action === "installed" || result.action === "updated") {
+      console.log(`[setup] ${result.app}: add-in manifest installed (${tls ? "HTTPS" : "HTTP"}, port ${port})`);
+    } else if (result.action === "missing-template") {
+      console.log(`[setup] ${result.app}: manifest ${result.detail} missing in package, skipped`);
+    } else if (/TCC|privacy/i.test(result.detail ?? "")) {
+      console.log(
+        `[setup] ${result.app}: blocked by macOS privacy protection (TCC). Grant your terminal Full Disk Access (System Settings \u2192 Privacy & Security) and rerun setup, or run: node --experimental-strip-types scripts/sideload.ts --app ${appKey}`
+      );
+    } else {
+      console.log(`[setup] ${result.app}: FAILED \u2014 ${result.detail ?? result.action}`);
     }
-    found++;
-    const manifest = manifestNameFor(app.manifest, tls);
-    const src = (0, import_node_path2.resolve)(PROJECT_ROOT, "addin", manifest);
-    if (!(0, import_node_fs2.existsSync)(src)) {
-      console.log(`[setup] ${app.label}: manifest ${manifest} missing in package, skipped`);
-      continue;
-    }
-    const wefDir = (0, import_node_path2.resolve)(containerDir, "Data/Documents/wef");
-    const template = (0, import_node_fs2.readFileSync)(src, "utf8");
-    try {
-      (0, import_node_fs2.mkdirSync)(wefDir, { recursive: true });
-      (0, import_node_fs2.writeFileSync)((0, import_node_path2.resolve)(wefDir, "manifest.xml"), substituteManifestPort(template, defaultPort, port));
-    } catch (err) {
-      const code = err.code;
-      if (code === "EPERM" || code === "EACCES") {
-        console.log(
-          `[setup] ${app.label}: blocked by macOS privacy protection (TCC). Grant your terminal Full Disk Access (System Settings \u2192 Privacy & Security) and rerun setup, or run: node --experimental-strip-types scripts/sideload.ts --app ${key}`
-        );
-        continue;
-      }
-      throw err;
-    }
-    console.log(`[setup] ${app.label}: add-in manifest installed (${tls ? "HTTPS" : "HTTP"}, port ${port})`);
-    installed++;
   }
   if (found === 0) {
     console.log("[setup] No Office apps found \u2014 nothing to sideload.");
@@ -85519,16 +85508,6 @@ if (bridgeActive && bridgeTls && (!(0, import_node_fs13.existsSync)(BRIDGE_CERT_
   process.exit(1);
 }
 var BRIDGE_PORT = Number(process.env.BRIDGE_PORT) || (bridgeTls ? BRIDGE_DEFAULT_HTTPS_PORT : BRIDGE_DEFAULT_HTTP_PORT);
-function autoSideloadManifest(tls, port) {
-  if (process.platform !== "darwin") return;
-  for (const result of syncMacManifests(tls, port)) {
-    if (result.action === "installed" || result.action === "updated") {
-      console.error(`[sideload] ${result.app}: manifest ${result.action} (${tls ? "HTTPS" : "HTTP"}, port ${port})`);
-    } else if (result.action === "error") {
-      console.error(`[sideload] ${result.app}: ${result.detail}`);
-    }
-  }
-}
 var pool = new ConnectionPool();
 var mcpHttpTransports = /* @__PURE__ */ new Map();
 function createMcpServer(getSessionId, getActiveSessionCount) {
@@ -85835,7 +85814,6 @@ function serveStatic(req, res) {
 }
 var wsSelfTest = null;
 function startBridgeServer(onListening) {
-  autoSideloadManifest(bridgeTls, BRIDGE_PORT);
   const useTls = bridgeTls && (0, import_node_fs13.existsSync)(BRIDGE_CERT_PATH) && (0, import_node_fs13.existsSync)(BRIDGE_KEY_PATH);
   const bridgeServer = useTls ? (0, import_node_https.createServer)({ cert: (0, import_node_fs13.readFileSync)(BRIDGE_CERT_PATH), key: (0, import_node_fs13.readFileSync)(BRIDGE_KEY_PATH) }, serveStatic) : (0, import_node_http4.createServer)(serveStatic);
   const allowedOrigins = /* @__PURE__ */ new Set();

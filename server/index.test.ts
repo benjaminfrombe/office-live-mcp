@@ -1,8 +1,9 @@
 import { type ChildProcessWithoutNullStreams, execFileSync, spawn } from 'node:child_process'
-import { existsSync, mkdirSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { request as httpRequest } from 'node:http'
 import { request as httpsRequest } from 'node:https'
 import { createServer, type Server } from 'node:net'
+import { homedir } from 'node:os'
 import { dirname, resolve } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import WebSocket from 'ws'
@@ -11,6 +12,7 @@ const MAX_HTTP_BODY_BYTES = 16 * 1024 * 1024
 const STARTUP_TIMEOUT_MS = 10_000
 const POLL_INTERVAL_MS = 50
 const TEST_DAEMON_DIR = resolve(`/tmp/olm-index-test-${process.pid}`)
+const TEST_HOME_DIR = resolve(`/tmp/olm-index-test-home-${process.pid}`)
 
 type Health = {
   status: string
@@ -253,6 +255,13 @@ async function spawnBridge(
         // the developer's real ~/.office-live-mcp/daemon.env (e.g. BRIDGE_TLS=1)
         // and claim the real daemon.lock.
         OLM_DAEMON_DIR: TEST_DAEMON_DIR,
+        // Isolate HOME too: the bridge's manifest auto-sideload writes into
+        // ~/Library/Containers/<Office app>/Data/Documents/wef (os.homedir()
+        // follows HOME on POSIX). Without this, every `npm test` run from a
+        // Full-Disk-Access terminal rewrote the REAL add-in manifests with the
+        // ephemeral test port — the root cause of the recurring "Add-in Error"
+        // outages (2026-11, 2026-12).
+        HOME: TEST_HOME_DIR,
         ...env,
       },
       stdio: 'pipe',
@@ -275,10 +284,16 @@ async function killProcess(proc: ChildProcessWithoutNullStreams): Promise<void> 
 }
 
 let serverStderrGetter: () => string = () => ''
+let realWefState: Record<string, string> = {}
 
 beforeAll(async () => {
+  mkdirSync(TEST_HOME_DIR, { recursive: true })
   bridgePort = await freePort()
   mcpPort = await freePort()
+  // Record the real Wef manifests before the bridge starts: the assertion
+  // below proves the child never writes into the developer's Office
+  // containers (HOME is isolated to TEST_HOME_DIR).
+  realWefState = readRealWefState()
   const spawned = await spawnBridge({ BRIDGE_PORT: String(bridgePort), MCP_PORT: String(mcpPort) }, ['--http'])
   serverProcess = spawned.proc
   serverStderrGetter = spawned.stderr
@@ -290,12 +305,28 @@ beforeAll(async () => {
     'MCP health endpoint',
     serverStderrGetter,
   )
+  expect(readRealWefState()).toEqual(realWefState)
 })
 
 afterAll(async () => {
   await killProcess(serverProcess)
   rmSync(TEST_DAEMON_DIR, { recursive: true, force: true })
+  rmSync(TEST_HOME_DIR, { recursive: true, force: true })
 })
+
+/** mtime + content fingerprint of the developer's real Office Wef manifests. */
+function readRealWefState(): Record<string, string> {
+  const state: Record<string, string> = {}
+  for (const container of ['com.microsoft.Powerpoint', 'com.microsoft.Word', 'com.microsoft.Excel']) {
+    const p = resolve(homedir(), 'Library/Containers', container, 'Data/Documents/wef/manifest.xml')
+    try {
+      state[container] = `${statSync(p).mtimeMs}:${readFileSync(p, 'utf8').length}`
+    } catch {
+      state[container] = 'missing'
+    }
+  }
+  return state
+}
 
 async function rawRequest(
   port: number,

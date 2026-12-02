@@ -17,7 +17,7 @@ import { resolveImageFileRequest } from './file-serve.ts'
 import { hasLocalHostHeader } from './host-check.ts'
 import { substituteManifestPort } from './manifest.ts'
 import { handleOpenCodeProxy } from './opencode-proxy.ts'
-import { runSetup, syncMacManifests } from './setup.ts'
+import { runSetup } from './setup.ts'
 import { handleSharePointCatalog, setManifestDir } from './sharepoint-catalog.ts'
 import { claimDaemonLock, discoverMcpEndpoint, readDaemonEnvFile, runStdioProxy, stopDaemon } from './stdio-proxy.ts'
 import { clearSessionWarnings, registerTools } from './tools.ts'
@@ -146,26 +146,13 @@ const BRIDGE_PORT =
   Number(process.env.BRIDGE_PORT) || (bridgeTls ? BRIDGE_DEFAULT_HTTPS_PORT : BRIDGE_DEFAULT_HTTP_PORT)
 
 // ---------------------------------------------------------------------------
-// Auto-sideload add-in manifest
+// Manifest sideload policy (2026-12-01): the daemon NEVER writes the Office
+// WEF manifests. A detached daemon (stdio-wrapper or launchd spawn) has no
+// Full Disk Access (TCC) so the write fails anyway, and in foreground
+// dev/test runs the write DOES succeed — pointed at ephemeral test ports,
+// that write was the root cause of the recurring "Add-in Error" outages.
+// `office-live-mcp setup` is the only writer of the WEF manifests.
 // ---------------------------------------------------------------------------
-
-function autoSideloadManifest(tls: boolean, port: number): void {
-  // Keep the add-in manifests of every installed Office app in sync with what
-  // this daemon actually serves (transport + port). Content-based: a manifest
-  // is rewritten only when it drifted (e.g. a manifest from an older port
-  // survived a migration), so the pane can never point at a dead port.
-  // Accessing the WEF directories may trigger a macOS TCC prompt; errors are
-  // reported per app and never break startup.
-  if (process.platform !== 'darwin') return
-
-  for (const result of syncMacManifests(tls, port)) {
-    if (result.action === 'installed' || result.action === 'updated') {
-      console.error(`[sideload] ${result.app}: manifest ${result.action} (${tls ? 'HTTPS' : 'HTTP'}, port ${port})`)
-    } else if (result.action === 'error') {
-      console.error(`[sideload] ${result.app}: ${result.detail}`)
-    }
-  }
-}
 
 // ---------------------------------------------------------------------------
 // Shared state
@@ -597,7 +584,7 @@ function serveStatic(req: IncomingMessage, res: ServerResponse): void {
 let wsSelfTest: { ok: boolean; checkedAt: string; error?: string } | null = null
 
 function startBridgeServer(onListening?: () => void): void {
-  autoSideloadManifest(bridgeTls, BRIDGE_PORT)
+  // The daemon never writes the WEF manifests — see the sideload policy note.
 
   // The fallback path can start the bridge after module load; re-check the
   // certs there so a missing cert degrades to plain HTTP instead of crashing.
