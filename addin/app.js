@@ -163,6 +163,14 @@ function processQueue() {
 function handleCommand(message) {
   if (message.type !== 'command' || !message.id) return
 
+  if (message.action === 'ping') {
+    /* Server liveness probe: answered immediately, OUTSIDE the command queue,
+       so a busy queue (long export, hung run) cannot delay the server's
+       stale-connection detection. Proves the JS handler is alive. */
+    sendResponse(message.id, { pong: true })
+    return
+  }
+
   if (message.action === 'executeCode') {
     commandQueue.push({
       run: () => executeCode(message.params.code, message.id),

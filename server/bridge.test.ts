@@ -455,4 +455,66 @@ describe('ConnectionPool', () => {
       }
     })
   })
+
+  describe('sendLivenessProbe', () => {
+    it('resolves when the add-in answers the probe', async () => {
+      const ws = mockWs()
+      pool.add('test.pptx', makeConn(ws))
+      const probe = pool.sendLivenessProbe(ws, 1_000)
+      const sent = sentCommand(ws, 0)
+      expect(sent.action).toBe('ping')
+      pool.handleResponse(sent.id, 'response', { pong: true })
+      await expect(probe).resolves.toBeUndefined()
+    })
+
+    it('accepts an error-type reply as proof of life (the add-in responded)', async () => {
+      const ws = mockWs()
+      pool.add('test.pptx', makeConn(ws))
+      const probe = pool.sendLivenessProbe(ws, 1_000)
+      const sent = sentCommand(ws, 0)
+      pool.handleResponse(sent.id, 'error', undefined, 'boom')
+      await expect(probe).resolves.toBeUndefined()
+    })
+
+    it('rejects when the add-in stays silent past the timeout', async () => {
+      vi.useFakeTimers()
+      const ws = mockWs()
+      pool.add('test.pptx', makeConn(ws))
+      const probe = pool.sendLivenessProbe(ws, 1_000)
+      const expectation = expect(probe).rejects.toThrow('liveness probe')
+      await vi.advanceTimersByTimeAsync(1_001)
+      await expectation
+      vi.useRealTimers()
+    })
+
+    it('rejects at once for a closing/closed socket without sending', async () => {
+      const ws = mockWs({ readyState: 3 })
+      await expect(pool.sendLivenessProbe(ws, 1_000)).rejects.toThrow('closed')
+      expect(ws.send).not.toHaveBeenCalled()
+    })
+
+    it('does not advance the command queue when a probe reply arrives', async () => {
+      // Command A is in flight, B is queued behind it. The probe reply must
+      // NOT free A's execution slot: B may only be dispatched once A settles.
+      // (Review bug: routing probe replies through the regular pending-request
+      // path called advanceQueue and dispatched B early.)
+      const ws = mockWs()
+      pool.add('test.pptx', makeConn(ws))
+      const a = pool.sendCommand('first', {}, ws, 30_000)
+      const b = pool.sendCommand('second', {}, ws, 30_000)
+      const probe = pool.sendLivenessProbe(ws, 5_000)
+      const probeSent = sentCommand(ws, 1)
+      expect(probeSent.action).toBe('ping')
+      pool.handleResponse(probeSent.id, 'response', { pong: true })
+      await expect(probe).resolves.toBeUndefined()
+      // Only A and the probe have been sent; B is still waiting.
+      const sentActions = () => vi.mocked(ws.send).mock.calls.map((c) => JSON.parse(c[0] as string).action)
+      expect(sentActions()).toEqual(['first', 'ping'])
+      // A settles -> B is dispatched.
+      pool.handleResponse(sentCommand(ws, 0).id, 'response', { ok: 1 })
+      await expect(a).resolves.toEqual({ ok: 1 })
+      await vi.waitFor(() => expect(sentActions()).toContain('second'))
+      void b
+    })
+  })
 })

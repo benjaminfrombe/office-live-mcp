@@ -78447,6 +78447,8 @@ var WS_CLOSING = 2;
 var WS_CLOSED = 3;
 var HEARTBEAT_INTERVAL_MS = 5e3;
 var HEARTBEAT_MAX_MISSED = 3;
+var LIVENESS_PROBE_INTERVAL_MS = 15e3;
+var LIVENESS_PROBE_TIMEOUT_MS = 1e4;
 function startHeartbeat(server, intervalMs = HEARTBEAT_INTERVAL_MS, maxMissed = HEARTBEAT_MAX_MISSED) {
   const missed = /* @__PURE__ */ new WeakMap();
   const listening = /* @__PURE__ */ new WeakSet();
@@ -78475,6 +78477,7 @@ var ConnectionPool = class {
   connections = /* @__PURE__ */ new Map();
   queues = /* @__PURE__ */ new Map();
   pendingRequests = /* @__PURE__ */ new Map();
+  probeRequests = /* @__PURE__ */ new Map();
   graceTombstones = /* @__PURE__ */ new Map();
   lateCompletions = [];
   lastSeenAt = /* @__PURE__ */ new Map();
@@ -78524,6 +78527,13 @@ var ConnectionPool = class {
    */
   rejectPendingForSocket(ws) {
     this.lastSeenAt.delete(ws);
+    for (const [id, probe] of this.probeRequests) {
+      if (probe.ws === ws) {
+        clearTimeout(probe.timer);
+        this.probeRequests.delete(id);
+        probe.fail(new Error("Add-in connection closed during liveness probe"));
+      }
+    }
     const queue = this.queues.get(ws);
     if (!queue) return;
     if (queue.current) {
@@ -78537,6 +78547,14 @@ var ConnectionPool = class {
   }
   /** Handle an incoming response/error from the add-in. */
   handleResponse(id, type, data, errorMessage3) {
+    const probe = this.probeRequests.get(id);
+    if (probe) {
+      clearTimeout(probe.timer);
+      this.probeRequests.delete(id);
+      this.markSeen(probe.ws);
+      probe.settle();
+      return;
+    }
     const pending = this.pendingRequests.get(id);
     if (pending) {
       clearTimeout(pending.timer);
@@ -78612,6 +78630,35 @@ var ConnectionPool = class {
     const lastSeenAt = this.lastSeenAt.get(conn.ws) ?? null;
     const alive = lastSeenAt !== null && Date.now() - lastSeenAt <= maxAgeMs;
     return { lastSeenAt, alive };
+  }
+  /**
+   * App-level liveness probe (2026-12-01): send a `ping` command and require
+   * ANY protocol reply (response or error) within `timeoutMs`. This checks
+   * the full stack — socket AND the add-in's JavaScript — which the
+   * transport-level heartbeat cannot: a wedged webview still answers WS
+   * pings while its message handler is gone, leaving a dead connection in
+   * the pool that fails every tool call with "Add-in disconnected" (the
+   * 2026-12-01 outage; a daemon restart was the only recovery).
+   *
+   * The probe deliberately bypasses the per-socket command queue: it must
+   * be answerable even while a long export occupies the queue. The add-in
+   * answers `ping` immediately, without touching Office.js.
+   */
+  sendLivenessProbe(ws, timeoutMs = LIVENESS_PROBE_TIMEOUT_MS) {
+    if (ws.readyState === WS_CLOSING || ws.readyState === WS_CLOSED) {
+      return Promise.reject(new Error("Add-in connection is closed; liveness probe not sent"));
+    }
+    const id = (0, import_node_crypto.randomUUID)();
+    const { promise: promise2, resolve: resolve4, reject } = Promise.withResolvers();
+    const settle2 = () => resolve4();
+    const fail = (err) => reject(err);
+    const timer = setTimeout(() => {
+      this.probeRequests.delete(id);
+      reject(new Error("Add-in liveness probe timed out"));
+    }, timeoutMs);
+    this.probeRequests.set(id, { ws, timer, settle: settle2, fail });
+    ws.send(JSON.stringify({ type: "command", id, action: "ping", params: {} }));
+    return promise2;
   }
   isAlive(presentationId, maxAgeMs) {
     return this.getLiveness(presentationId, maxAgeMs).alive;
@@ -85840,6 +85887,23 @@ function startBridgeServer(onListening) {
     }
   });
   startHeartbeat(wss);
+  const probeStaleConnections = () => {
+    for (const [id, conn] of pool.entries()) {
+      pool.sendLivenessProbe(conn.ws).catch(() => {
+        console.error(
+          `[${(/* @__PURE__ */ new Date()).toISOString()}] [bridge] Stale add-in connection evicted (${id}): no reply to liveness probe. The add-in will reconnect automatically.`
+        );
+        pool.rejectPendingForSocket(conn.ws);
+        pool.removeBySocket(conn.ws);
+        try {
+          conn.ws.terminate();
+        } catch {
+        }
+      });
+    }
+  };
+  const livenessTimer = setInterval(probeStaleConnections, LIVENESS_PROBE_INTERVAL_MS);
+  livenessTimer.unref();
   wss.on("error", (err) => {
     console.error(`[${(/* @__PURE__ */ new Date()).toISOString()}] WebSocketServer error: ${err.message}`);
   });

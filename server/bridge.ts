@@ -83,6 +83,10 @@ const WS_CLOSED = 3
 export const HEARTBEAT_INTERVAL_MS = 5_000
 export const HEARTBEAT_MAX_MISSED = 3
 
+/** App-level liveness probe cadence/timeout (see ConnectionPool.sendLivenessProbe). */
+export const LIVENESS_PROBE_INTERVAL_MS = 15_000
+export const LIVENESS_PROBE_TIMEOUT_MS = 10_000
+
 /**
  * Ping every client on an interval and terminate any that stops answering.
  * A half-open socket (PowerPoint suspended, laptop slept, webview gone) never
@@ -128,6 +132,10 @@ export class ConnectionPool {
   private connections = new Map<string, AddinConnection>()
   private queues = new Map<WebSocket, SocketQueue>()
   private pendingRequests = new Map<string, DispatchedCommand>()
+  private probeRequests = new Map<
+    string,
+    { ws: WebSocket; timer: ReturnType<typeof setTimeout>; settle: () => void; fail: (err: Error) => void }
+  >()
   private graceTombstones = new Map<string, GraceTombstone>()
   private lateCompletions: LateCompletion[] = []
   private lastSeenAt = new Map<WebSocket, number>()
@@ -183,6 +191,15 @@ export class ConnectionPool {
    */
   rejectPendingForSocket(ws: WebSocket): void {
     this.lastSeenAt.delete(ws)
+    // A closing socket can no longer answer a probe; fail it immediately so
+    // the eviction flow runs instead of waiting out the probe timeout.
+    for (const [id, probe] of this.probeRequests) {
+      if (probe.ws === ws) {
+        clearTimeout(probe.timer)
+        this.probeRequests.delete(id)
+        probe.fail(new Error('Add-in connection closed during liveness probe'))
+      }
+    }
     const queue = this.queues.get(ws)
     if (!queue) return
 
@@ -198,6 +215,20 @@ export class ConnectionPool {
 
   /** Handle an incoming response/error from the add-in. */
   handleResponse(id: string, type: 'response' | 'error', data?: unknown, errorMessage?: string): void {
+    // Liveness probes live in their own map ON PURPOSE: settling one must not
+    // touch the socket's command queue. Routing probe replies through
+    // pendingRequests would let advanceQueue free the execution slot and
+    // dispatch the next queued command while the real command is still in
+    // flight, breaking the one-command-per-socket invariant (found in review).
+    const probe = this.probeRequests.get(id)
+    if (probe) {
+      clearTimeout(probe.timer)
+      this.probeRequests.delete(id)
+      this.markSeen(probe.ws)
+      probe.settle()
+      return
+    }
+
     const pending = this.pendingRequests.get(id)
     if (pending) {
       clearTimeout(pending.timer)
@@ -282,6 +313,38 @@ export class ConnectionPool {
     const lastSeenAt = this.lastSeenAt.get(conn.ws) ?? null
     const alive = lastSeenAt !== null && Date.now() - lastSeenAt <= maxAgeMs
     return { lastSeenAt, alive }
+  }
+
+  /**
+   * App-level liveness probe (2026-12-01): send a `ping` command and require
+   * ANY protocol reply (response or error) within `timeoutMs`. This checks
+   * the full stack — socket AND the add-in's JavaScript — which the
+   * transport-level heartbeat cannot: a wedged webview still answers WS
+   * pings while its message handler is gone, leaving a dead connection in
+   * the pool that fails every tool call with "Add-in disconnected" (the
+   * 2026-12-01 outage; a daemon restart was the only recovery).
+   *
+   * The probe deliberately bypasses the per-socket command queue: it must
+   * be answerable even while a long export occupies the queue. The add-in
+   * answers `ping` immediately, without touching Office.js.
+   */
+  sendLivenessProbe(ws: WebSocket, timeoutMs = LIVENESS_PROBE_TIMEOUT_MS): Promise<void> {
+    if (ws.readyState === WS_CLOSING || ws.readyState === WS_CLOSED) {
+      return Promise.reject(new Error('Add-in connection is closed; liveness probe not sent'))
+    }
+    const id = randomUUID()
+    const { promise, resolve, reject } = Promise.withResolvers<void>()
+    // ANY protocol reply (response OR error) proves the add-in's JavaScript
+    // is alive, so both settlement paths resolve the probe.
+    const settle = () => resolve()
+    const fail = (err: Error) => reject(err)
+    const timer = setTimeout(() => {
+      this.probeRequests.delete(id)
+      reject(new Error('Add-in liveness probe timed out'))
+    }, timeoutMs)
+    this.probeRequests.set(id, { ws, timer, settle, fail })
+    ws.send(JSON.stringify({ type: 'command', id, action: 'ping', params: {} }))
+    return promise
   }
 
   isAlive(presentationId: string, maxAgeMs: number): boolean {
