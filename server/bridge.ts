@@ -132,6 +132,10 @@ export class ConnectionPool {
   private connections = new Map<string, AddinConnection>()
   private queues = new Map<WebSocket, SocketQueue>()
   private pendingRequests = new Map<string, DispatchedCommand>()
+  private probeRequests = new Map<
+    string,
+    { ws: WebSocket; timer: ReturnType<typeof setTimeout>; settle: () => void; fail: (err: Error) => void }
+  >()
   private graceTombstones = new Map<string, GraceTombstone>()
   private lateCompletions: LateCompletion[] = []
   private lastSeenAt = new Map<WebSocket, number>()
@@ -187,6 +191,15 @@ export class ConnectionPool {
    */
   rejectPendingForSocket(ws: WebSocket): void {
     this.lastSeenAt.delete(ws)
+    // A closing socket can no longer answer a probe; fail it immediately so
+    // the eviction flow runs instead of waiting out the probe timeout.
+    for (const [id, probe] of this.probeRequests) {
+      if (probe.ws === ws) {
+        clearTimeout(probe.timer)
+        this.probeRequests.delete(id)
+        probe.fail(new Error('Add-in connection closed during liveness probe'))
+      }
+    }
     const queue = this.queues.get(ws)
     if (!queue) return
 
@@ -202,6 +215,20 @@ export class ConnectionPool {
 
   /** Handle an incoming response/error from the add-in. */
   handleResponse(id: string, type: 'response' | 'error', data?: unknown, errorMessage?: string): void {
+    // Liveness probes live in their own map ON PURPOSE: settling one must not
+    // touch the socket's command queue. Routing probe replies through
+    // pendingRequests would let advanceQueue free the execution slot and
+    // dispatch the next queued command while the real command is still in
+    // flight, breaking the one-command-per-socket invariant (found in review).
+    const probe = this.probeRequests.get(id)
+    if (probe) {
+      clearTimeout(probe.timer)
+      this.probeRequests.delete(id)
+      this.markSeen(probe.ws)
+      probe.settle()
+      return
+    }
+
     const pending = this.pendingRequests.get(id)
     if (pending) {
       clearTimeout(pending.timer)
@@ -310,18 +337,12 @@ export class ConnectionPool {
     // ANY protocol reply (response OR error) proves the add-in's JavaScript
     // is alive, so both settlement paths resolve the probe.
     const settle = () => resolve()
-    const dispatched: DispatchedCommand = {
-      id,
-      ws,
-      timeoutMs,
-      resolve: settle,
-      reject: settle,
-      timer: setTimeout(() => {
-        this.pendingRequests.delete(id)
-        reject(new Error('Add-in liveness probe timed out'))
-      }, timeoutMs),
-    }
-    this.pendingRequests.set(id, dispatched)
+    const fail = (err: Error) => reject(err)
+    const timer = setTimeout(() => {
+      this.probeRequests.delete(id)
+      reject(new Error('Add-in liveness probe timed out'))
+    }, timeoutMs)
+    this.probeRequests.set(id, { ws, timer, settle, fail })
     ws.send(JSON.stringify({ type: 'command', id, action: 'ping', params: {} }))
     return promise
   }

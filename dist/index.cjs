@@ -78411,6 +78411,7 @@ var ConnectionPool = class {
   connections = /* @__PURE__ */ new Map();
   queues = /* @__PURE__ */ new Map();
   pendingRequests = /* @__PURE__ */ new Map();
+  probeRequests = /* @__PURE__ */ new Map();
   graceTombstones = /* @__PURE__ */ new Map();
   lateCompletions = [];
   lastSeenAt = /* @__PURE__ */ new Map();
@@ -78460,6 +78461,13 @@ var ConnectionPool = class {
    */
   rejectPendingForSocket(ws) {
     this.lastSeenAt.delete(ws);
+    for (const [id, probe] of this.probeRequests) {
+      if (probe.ws === ws) {
+        clearTimeout(probe.timer);
+        this.probeRequests.delete(id);
+        probe.fail(new Error("Add-in connection closed during liveness probe"));
+      }
+    }
     const queue = this.queues.get(ws);
     if (!queue) return;
     if (queue.current) {
@@ -78473,6 +78481,14 @@ var ConnectionPool = class {
   }
   /** Handle an incoming response/error from the add-in. */
   handleResponse(id, type, data, errorMessage3) {
+    const probe = this.probeRequests.get(id);
+    if (probe) {
+      clearTimeout(probe.timer);
+      this.probeRequests.delete(id);
+      this.markSeen(probe.ws);
+      probe.settle();
+      return;
+    }
     const pending = this.pendingRequests.get(id);
     if (pending) {
       clearTimeout(pending.timer);
@@ -78569,18 +78585,12 @@ var ConnectionPool = class {
     const id = (0, import_node_crypto.randomUUID)();
     const { promise: promise2, resolve: resolve4, reject } = Promise.withResolvers();
     const settle2 = () => resolve4();
-    const dispatched = {
-      id,
-      ws,
-      timeoutMs,
-      resolve: settle2,
-      reject: settle2,
-      timer: setTimeout(() => {
-        this.pendingRequests.delete(id);
-        reject(new Error("Add-in liveness probe timed out"));
-      }, timeoutMs)
-    };
-    this.pendingRequests.set(id, dispatched);
+    const fail = (err) => reject(err);
+    const timer = setTimeout(() => {
+      this.probeRequests.delete(id);
+      reject(new Error("Add-in liveness probe timed out"));
+    }, timeoutMs);
+    this.probeRequests.set(id, { ws, timer, settle: settle2, fail });
     ws.send(JSON.stringify({ type: "command", id, action: "ping", params: {} }));
     return promise2;
   }
